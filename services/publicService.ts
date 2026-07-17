@@ -1,0 +1,47 @@
+import api from "@/lib/axios";
+import { Company } from "@/types/company";
+import { Branch } from "@/types/branch";
+import { Menu } from "@/types/menu";
+import { Product } from "@/types/product";
+
+function mapCompanyResponse(raw: any): Company {
+  return {
+    ...raw,
+    logo: raw.logo?.url ?? null,
+  };
+}
+
+export const getCompanies = async (): Promise<Company[]> => {
+  const response = await api.get<any[]>("/companies");
+  return response.data.map(mapCompanyResponse);
+};
+
+export const getCompanyBySlug = async (slug: string): Promise<Company> => {
+  const companies = await getCompanies();
+  const company = companies.find((c) => c.slug === slug);
+  if (!company) throw new Error("Company not found");
+  return company;
+};
+
+export const getBranchesByCompanySlug = async (slug: string): Promise<Branch[]> => {
+  const response = await api.get<Branch[]>(`/branches/by-company/${slug}`);
+  return response.data;
+};
+
+export const getBranchById = async (companySlug: string, branchId: string): Promise<Branch> => {
+  const branches = await getBranchesByCompanySlug(companySlug);
+  const branch = branches.find((b) => b._id === branchId);
+  if (!branch) throw new Error("Branch not found");
+  return branch;
+};
+
+export const getMenusByCompanySlug = async (slug: string): Promise<Menu[]> => {
+  const response = await api.get<Menu[]>(`/menus/by-company/${slug}`);
+  return response.data;
+};
+
+export const getProducts = async (menuId?: string): Promise<Product[]> => {
+  const url = menuId ? `/products?menuId=${menuId}` : "/products";
+  const response = await api.get<Product[]>(url);
+  return response.data;
+};
