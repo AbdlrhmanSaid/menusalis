@@ -6,7 +6,7 @@ import {
   useMenus,
   useAllMenusProducts,
 } from "@/hooks/usePublicData";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   ArrowRight,
   Download,
@@ -104,6 +104,31 @@ export default function MenuPage({
   const isLoading =
     companyLoading || branchLoading || menusLoading || productsLoading;
 
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  const handlePrint = useReactToPrint({
+    contentRef: contentRef,
+    documentTitle: company && branch ? `منيو_${company.name}_فرع_${branch.name}` : "منيو_ساليس",
+    pageStyle: `
+      @page {
+        size: A4 portrait;
+        margin: 15mm;
+      }
+      @media print {
+        body {
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
+          background-color: white !important;
+        }
+        .page-break-before-category {
+          break-before: page !important;
+          page-break-before: always !important;
+          padding-top: 20px;
+        }
+      }
+    `,
+  });
+
   if (isLoading) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-[#fafaf9]">
@@ -133,31 +158,6 @@ export default function MenuPage({
     );
   }
 
-  const contentRef = useRef<HTMLDivElement>(null);
-
-  const handlePrint = useReactToPrint({
-    contentRef: contentRef,
-    documentTitle: company && branch ? `منيو_${company.name}_فرع_${branch.name}` : "منيو_ساليس",
-    pageStyle: `
-      @page {
-        size: A4 portrait;
-        margin: 15mm;
-      }
-      @media print {
-        body {
-          -webkit-print-color-adjust: exact !important;
-          print-color-adjust: exact !important;
-          background-color: white !important;
-        }
-        .page-break-before-category {
-          break-before: page !important;
-          page-break-before: always !important;
-          padding-top: 20px;
-        }
-      }
-    `,
-  });
-
   const handleShare = async () => {
     const url = window.location.href;
     const title = company && branch ? `منيو ${company.name} - فرع ${branch.name}` : "منيو ساليس";
@@ -177,7 +177,7 @@ export default function MenuPage({
         } else {
           throw new Error("Clipboard API not available");
         }
-      } catch (err) {
+      } catch {
         // Fallback for non-HTTPS local network testing (e.g., testing on mobile via IP address)
         const textArea = document.createElement("textarea");
         textArea.value = url;

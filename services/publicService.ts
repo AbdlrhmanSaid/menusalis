@@ -4,7 +4,9 @@ import { Branch } from "@/types/branch";
 import { Menu } from "@/types/menu";
 import { Product } from "@/types/product";
 
-function mapCompanyResponse(raw: any): Company {
+type RawCompany = Omit<Company, 'logo'> & { logo?: { url?: string } | null };
+
+function mapCompanyResponse(raw: RawCompany): Company {
   return {
     ...raw,
     logo: raw.logo?.url ?? null,
@@ -12,7 +14,7 @@ function mapCompanyResponse(raw: any): Company {
 }
 
 export const getCompanies = async (): Promise<Company[]> => {
-  const response = await api.get<any[]>("/companies");
+  const response = await api.get<RawCompany[]>("/companies");
   return response.data.map(mapCompanyResponse);
 };
 
