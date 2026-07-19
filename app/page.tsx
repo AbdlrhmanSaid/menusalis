@@ -11,8 +11,8 @@ export default function Home() {
   return (
     <main className="min-h-screen bg-[#fafaf9] relative overflow-hidden font-sans">
       {/* Premium Decorative Background Elements */}
-      <div className="absolute top-[-15%] right-[-5%] w-[50%] h-[50%] bg-gradient-to-br from-rose-100/60 to-orange-100/60 rounded-full blur-[120px] pointer-events-none animate-blob" />
-      <div className="absolute bottom-[-10%] left-[-10%] w-[40%] h-[40%] bg-gradient-to-tr from-amber-100/60 to-rose-50/60 rounded-full blur-[100px] pointer-events-none animate-blob animation-delay-2000" />
+      <div className="absolute top-[-15%] right-[-5%] w-[50%] h-[50%] bg-linear-to-br from-rose-100/60 to-orange-100/60 rounded-full blur-[120px] pointer-events-none animate-blob" />
+      <div className="absolute bottom-[-10%] left-[-10%] w-[40%] h-[40%] bg-linear-to-tr from-amber-100/60 to-rose-50/60 rounded-full blur-[100px] pointer-events-none animate-blob animation-delay-2000" />
 
       <div className="container mx-auto px-4 py-20 relative z-10 max-w-5xl">
         <motion.div
@@ -30,7 +30,7 @@ export default function Home() {
           </div>
           <h1 className="text-5xl md:text-6xl font-black text-stone-900 tracking-tight leading-tight">
             تذوق الفخامة مع <br />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-rose-500 to-orange-500">
+            <span className="text-transparent bg-clip-text bg-linear-to-r from-rose-500 to-orange-500">
               منيو سَلِس
             </span>
           </h1>
@@ -45,7 +45,7 @@ export default function Home() {
             {[1, 2, 3, 4].map((i) => (
               <div
                 key={i}
-                className="h-40 bg-white/60 rounded-[2rem] animate-pulse shadow-sm"
+                className="h-40 bg-white/60 rounded-4xl animate-pulse shadow-sm"
               />
             ))}
           </div>
@@ -71,7 +71,7 @@ export default function Home() {
                 >
                   <div className="group bg-white/60 backdrop-blur-2xl rounded-[2.5rem] p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_20px_40px_rgb(255,90,95,0.08)] border border-white/80 transition-all duration-500 relative overflow-hidden flex items-center gap-5">
                     {/* Hover Gradient Overlay */}
-                    <div className="absolute inset-0 bg-gradient-to-l from-[#FF5A5F]/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+                    <div className="absolute inset-0 bg-linear-to-l from-[#FF5A5F]/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
 
                     {/* Logo Area */}
                     <div className="w-24 h-24 rounded-[1.8rem] bg-white border border-stone-100/50 shadow-[0_4px_20px_rgb(0,0,0,0.03)] flex items-center justify-center overflow-hidden shrink-0 group-hover:scale-105 transition-transform duration-500 relative z-10">
@@ -96,13 +96,13 @@ export default function Home() {
                         <div className="flex-1 min-w-0">
                           <h2
                             dir="auto"
-                            className="text-2xl font-bold text-[#2A2A2A] mb-1.5 line-clamp-1 group-hover:text-[#FF5A5F] transition-colors duration-300"
+                            className="text-2xl font-bold text-[#2A2A2A] mb-1.5 wrap-break-word group-hover:text-[#FF5A5F] transition-colors duration-300"
                           >
                             {company.name}
                           </h2>
                           <p
                             dir="auto"
-                            className="text-[#5F5F5F] text-[15px] line-clamp-2 leading-relaxed font-medium"
+                            className="text-[#5F5F5F] text-[15px] wrap-break-word leading-relaxed font-medium"
                           >
                             {company.description ||
                               "استكشف قائمة الطعام المميزة والشهية لدينا الآن."}

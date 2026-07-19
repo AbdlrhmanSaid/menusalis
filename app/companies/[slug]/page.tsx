@@ -22,7 +22,7 @@ export default function BranchesPage({ params }: { params: Promise<{ slug: strin
   if (!company) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#fafaf9]">
-        <div className="text-center p-10 bg-white rounded-[2rem] shadow-xl">
+        <div className="text-center p-10 bg-white rounded-4xl shadow-xl">
           <h2 className="text-2xl font-bold text-stone-800 mb-4">الشركة غير موجودة</h2>
           <Link href="/" className="inline-flex items-center gap-2 px-6 py-3 bg-rose-50 text-rose-600 font-bold rounded-full hover:bg-rose-100 transition-colors">
             <ArrowRight size={20} /> العودة للرئيسية
@@ -50,7 +50,7 @@ export default function BranchesPage({ params }: { params: Promise<{ slug: strin
           </Link>
 
           <div className="flex flex-col sm:flex-row items-center sm:items-start gap-8 bg-white/60 backdrop-blur-2xl p-8 sm:p-10 rounded-[2.5rem] border border-white/80 shadow-[0_8px_30px_rgb(0,0,0,0.04)] relative overflow-hidden text-center sm:text-right">
-            <div className="absolute top-0 left-0 w-48 h-48 bg-gradient-to-br from-[#FF5A5F]/10 to-transparent opacity-60 rounded-br-[100px] blur-xl" />
+            <div className="absolute top-0 left-0 w-48 h-48 bg-linear-to-br from-[#FF5A5F]/10 to-transparent opacity-60 rounded-br-[100px] blur-xl" />
             
             {company.logo && (
               <div className="w-32 h-32 sm:w-40 sm:h-40 rounded-[2.5rem] overflow-hidden shadow-[0_8px_25px_rgb(0,0,0,0.05)] bg-white border-2 border-white shrink-0 relative z-10 flex items-center justify-center">
@@ -86,9 +86,9 @@ export default function BranchesPage({ params }: { params: Promise<{ slug: strin
             {branches?.map((branch, idx) => {
               const isInactive = !branch.isActive;
               const CardContent = (
-                <div className={`group h-full p-6 md:p-8 bg-white/60 backdrop-blur-2xl rounded-[2.5rem] transition-all duration-500 flex items-center justify-between relative overflow-hidden ${isInactive ? 'opacity-70 grayscale-[20%] border border-white/50' : 'border border-white/80 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_20px_40px_rgb(255,90,95,0.08)] hover:border-[#FF5A5F]/30'}`}>
+                <div className={`group h-full p-6 md:p-8 bg-white/60 backdrop-blur-2xl rounded-[2.5rem] transition-all duration-500 flex items-center justify-between relative overflow-hidden ${isInactive ? 'opacity-70 grayscale-20 border border-white/50' : 'border border-white/80 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_20px_40px_rgb(255,90,95,0.08)] hover:border-[#FF5A5F]/30'}`}>
                   {/* Hover Overlay */}
-                  {!isInactive && <div className="absolute inset-0 bg-gradient-to-l from-[#FF5A5F]/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />}
+                  {!isInactive && <div className="absolute inset-0 bg-linear-to-l from-[#FF5A5F]/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />}
 
                   {isInactive && (
                     <div className="absolute top-4 left-4 bg-stone-100/80 backdrop-blur-md text-stone-500 px-3 py-1 text-xs font-bold rounded-full border border-stone-200 shadow-sm z-20">
@@ -100,9 +100,9 @@ export default function BranchesPage({ params }: { params: Promise<{ slug: strin
                       <MapPin size={26} strokeWidth={isInactive ? 2 : 2.5} />
                     </div>
                     <div>
-                      <h3 dir="auto" className={`text-xl font-bold transition-colors line-clamp-1 ${isInactive ? 'text-stone-500' : 'text-[#2A2A2A] group-hover:text-[#FF5A5F]'}`}>{branch.name}</h3>
+                      <h3 dir="auto" className={`text-xl font-bold transition-colors wrap-break-word ${isInactive ? 'text-stone-500' : 'text-[#2A2A2A] group-hover:text-[#FF5A5F]'}`}>{branch.name}</h3>
                       {branch.address && (
-                        <p dir="auto" className="text-[15px] font-medium text-[#5F5F5F] mt-1.5 line-clamp-1">{branch.address}</p>
+                        <p dir="auto" className="text-[15px] font-medium text-[#5F5F5F] mt-1.5 wrap-break-word">{branch.address}</p>
                       )}
                     </div>
                   </div>

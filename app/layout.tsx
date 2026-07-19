@@ -25,7 +25,7 @@ export default function RootLayout({
         className={`${elMessiri.variable} font-sans antialiased text-[#2A2A2A] min-h-screen flex flex-col relative overflow-x-hidden`}
       >
         {/* Premium Background */}
-        <div className="fixed inset-0 z-[-2] bg-gradient-to-br from-[#FCFBF8] to-[#FFF9F0]" />
+        <div className="fixed inset-0 z-[-2] bg-linear-to-br from-[#FCFBF8] to-[#FFF9F0]" />
 
         {/* Organic Light/Shadow Blobs */}
         <div className="fixed inset-0 z-[-1] overflow-hidden pointer-events-none opacity-70">
