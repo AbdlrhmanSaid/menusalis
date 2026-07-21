@@ -3,8 +3,8 @@
 import { useCompanies } from "@/hooks/usePublicData";
 import { motion } from "framer-motion";
 import Link from "next/link";
-import { UtensilsCrossed, Globe, Tag, ArrowRight } from "lucide-react";
-import Image from "next/image";
+import { UtensilsCrossed, Globe } from "lucide-react";
+
 export default function Home() {
   const { data: companies, isLoading: companiesLoading } = useCompanies();
   

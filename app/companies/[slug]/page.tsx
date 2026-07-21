@@ -4,7 +4,7 @@ import { useBranches, useCompany, useActivePromotions } from "@/hooks/usePublicD
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { MapPin, ArrowRight, ArrowLeft, Tag } from "lucide-react";
-import { use, useMemo } from "react";
+import { use } from "react";
 
 export default function BranchesPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
@@ -37,7 +37,6 @@ export default function BranchesPage({ params }: { params: Promise<{ slug: strin
   }
 
   const primaryColor = company?.primaryColor || '#FF5A5F';
-  const secondaryColor = company?.secondaryColor || '#rose-100'; // fallback to standard tailwind class logic, but we'll use inline styles for it
 
   return (
     <main 
@@ -53,6 +52,7 @@ export default function BranchesPage({ params }: { params: Promise<{ slug: strin
       {company.cover ? (
         <div className="absolute top-0 left-0 w-full h-72 sm:h-96 z-0">
           <div className="absolute inset-0 bg-linear-to-b from-black/60 to-[#fafaf9] z-10" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={typeof company.cover === 'string' ? company.cover : (company.cover?.url || '')} alt="Cover" className="w-full h-full object-cover" />
         </div>
       ) : (
@@ -82,6 +82,7 @@ export default function BranchesPage({ params }: { params: Promise<{ slug: strin
             
             {company.logo && (
               <div className="w-32 h-32 sm:w-40 sm:h-40 rounded-[2.5rem] overflow-hidden shadow-[0_8px_25px_rgb(0,0,0,0.05)] bg-white border-4 border-white shrink-0 relative z-10 flex items-center justify-center">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={typeof company.logo === 'string' ? company.logo : (company.logo?.url || '')} alt={company.name} className="w-full h-full object-cover" />
               </div>
             )}
@@ -107,7 +108,7 @@ export default function BranchesPage({ params }: { params: Promise<{ slug: strin
             </div>
             
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {companyPromotions.map((promo, idx) => (
+              {companyPromotions.map((promo) => (
                 <div key={promo._id} className="bg-white/80 backdrop-blur-xl rounded-[2rem] overflow-hidden border border-white/80 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_20px_40px_rgb(0,0,0,0.08)] transition-all duration-300 group flex flex-col h-full">
                   {promo.banner?.url ? (
                     <div className="w-full h-48 relative overflow-hidden bg-stone-100">
@@ -178,7 +179,7 @@ export default function BranchesPage({ params }: { params: Promise<{ slug: strin
               const CardContent = (
                 <div 
                   className={`group h-full p-6 md:p-8 bg-white/80 backdrop-blur-2xl rounded-[2.5rem] transition-all duration-500 flex items-center justify-between relative overflow-hidden ${isInactive ? 'opacity-70 grayscale-20 border border-white/50' : 'border border-white/80 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-md'}`}
-                  style={!isInactive ? { '--hover-border': primaryColor } as any : {}}
+                  style={!isInactive ? { '--hover-border': primaryColor } as React.CSSProperties : {}}
                 >
                   <style jsx>{`
                     .group:hover { border-color: ${primaryColor}4D; box-shadow: 0 20px 40px ${primaryColor}14; }
