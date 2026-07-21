@@ -40,6 +40,7 @@ export default function MenuPage({
   const { data: company, isLoading: companyLoading } = useCompany(slug);
   const { data: branch, isLoading: branchLoading } = useBranch(slug, branchId);
   const { data: menus, isLoading: menusLoading } = useMenus(slug);
+  
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [minPrice, setMinPrice] = useState("");
@@ -212,19 +213,29 @@ export default function MenuPage({
         <div className="print:hidden absolute top-0 left-0 w-full h-[50vh] bg-linear-to-b from-stone-200/40 to-transparent pointer-events-none" />
 
         {/* Header Area */}
-        <div className="h-[28vh] md:h-[35vh] w-full relative overflow-hidden print:hidden flex items-center justify-center bg-stone-100">
+        <div 
+          className="h-[28vh] md:h-[35vh] w-full relative overflow-hidden print:hidden flex items-center justify-center bg-stone-100"
+          style={company?.primaryColor ? { '--theme-color': company.primaryColor } as React.CSSProperties : { '--theme-color': '#FF5A5F' } as React.CSSProperties}
+        >
           <div className="absolute inset-0 bg-linear-to-b from-[#2A2A2A]/20 via-transparent to-[#2A2A2A]/40 z-10 print:hidden" />
 
           {/* Cover Image or Blur effect based on Logo */}
-          {company.logo ? (
+          {(typeof company.cover === 'object' && company.cover?.url) || typeof company.cover === 'string' ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={company.logo}
+              src={typeof company.cover === 'string' ? company.cover : (company.cover?.url || '')}
+              alt="Cover"
+              className="w-full h-full object-cover opacity-90 print:opacity-10 print:grayscale"
+            />
+          ) : company.logo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={typeof company.logo === 'string' ? company.logo : (company.logo?.url || '')}
               alt="Cover"
               className="w-full h-full object-cover blur-xl scale-125 opacity-60 print:opacity-10 print:grayscale print:blur-none"
             />
           ) : (
-            <div className="w-full h-full bg-linear-to-br from-[#FF5A5F]/20 to-[#FFF9F0]" />
+            <div className="w-full h-full bg-linear-to-br from-(--theme-color)/20 to-[#FFF9F0]" />
           )}
 
           {/* Top Actions */}
@@ -261,7 +272,7 @@ export default function MenuPage({
                 <div className="w-32 h-32 md:w-44 md:h-44 rounded-[2.5rem] overflow-hidden shadow-[0_15px_35px_rgb(0,0,0,0.06)] border-[6px] border-white -mt-28 md:-mt-36 mb-6 bg-white shrink-0 print:mt-0 print:border-2 print:border-stone-200 print:shadow-none">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={company.logo}
+                    src={typeof company.logo === 'string' ? company.logo : (company.logo?.url || '')}
                     alt={company.name}
                     className="w-full h-full object-cover"
                   />
@@ -274,8 +285,8 @@ export default function MenuPage({
                 {company.description}
               </p>
 
-              <div className="inline-flex items-center gap-2.5 mt-6 bg-white border border-[#FF5A5F]/10 px-6 py-3 rounded-full text-sm md:text-base font-bold text-[#5F5F5F] shadow-sm print:bg-transparent print:p-0 print:border-none print:shadow-none">
-                <MapPin size={20} className="text-[#FF5A5F]" />
+              <div className="inline-flex items-center gap-2.5 mt-6 bg-white border border-[var(--theme-color, #FF5A5F)]/10 px-6 py-3 rounded-full text-sm md:text-base font-bold text-[#5F5F5F] shadow-sm print:bg-transparent print:p-0 print:border-none print:shadow-none">
+                <MapPin size={20} style={{ color: 'var(--theme-color, #FF5A5F)' }} />
                 {branch.name} {branch.address ? `- ${branch.address}` : ""}
               </div>
             </div>
@@ -307,7 +318,7 @@ export default function MenuPage({
                   <select
                     value={selectedMenuId}
                     onChange={(e) => setSelectedMenuId(e.target.value)}
-                    className="appearance-none w-full bg-white border border-stone-200 text-[#5F5F5F] font-bold rounded-full py-2.5 pr-12 pl-6 hover:border-[#2A2A2A]/30 focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 cursor-pointer transition-colors text-sm"
+                    className="appearance-none w-full bg-white border border-stone-200 text-[#5F5F5F] font-bold rounded-full py-2.5 pr-12 pl-6 hover:border-[#2A2A2A]/30 focus:outline-none focus:ring-2 focus:ring-[var(--theme-color, #FF5A5F)]/20 cursor-pointer transition-colors text-sm"
                   >
                     <option value="all">كل الأقسام</option>
                     {menusWithProducts.map((menu) => (
@@ -331,7 +342,7 @@ export default function MenuPage({
                     placeholder="من"
                     value={minPrice}
                     onChange={(e) => setMinPrice(e.target.value)}
-                    className="w-16 bg-stone-50 rounded-full py-1 text-center focus:outline-none focus:ring-1 focus:ring-[#FF5A5F]/50 font-bold text-[#2A2A2A] text-sm"
+                    className="w-16 bg-stone-50 rounded-full py-1 text-center focus:outline-none focus:ring-1 focus:ring-[var(--theme-color, #FF5A5F)]/50 font-bold text-[#2A2A2A] text-sm"
                   />
                   <span className="text-stone-300">-</span>
                   <input
@@ -339,7 +350,7 @@ export default function MenuPage({
                     placeholder="إلى"
                     value={maxPrice}
                     onChange={(e) => setMaxPrice(e.target.value)}
-                    className="w-16 bg-stone-50 rounded-full py-1 text-center focus:outline-none focus:ring-1 focus:ring-[#FF5A5F]/50 font-bold text-[#2A2A2A] text-sm"
+                    className="w-16 bg-stone-50 rounded-full py-1 text-center focus:outline-none focus:ring-1 focus:ring-[var(--theme-color, #FF5A5F)]/50 font-bold text-[#2A2A2A] text-sm"
                   />
                   <span className="text-xs font-bold text-stone-400 ml-3">
                     ج.م
@@ -354,7 +365,19 @@ export default function MenuPage({
                         setMinPrice("");
                         setMaxPrice("");
                       }}
-                      className="w-8 h-8 rounded-full bg-stone-100 hover:bg-[#FF5A5F]/10 text-stone-500 hover:text-[#FF5A5F] flex items-center justify-center transition-colors"
+                      className="w-8 h-8 rounded-full bg-stone-100 text-stone-500 flex items-center justify-center transition-colors"
+                      style={{ 
+                        '--hover-bg': company?.primaryColor ? `${company.primaryColor}1A` : '#FF5A5F1A',
+                        '--hover-text': company?.primaryColor || '#FF5A5F'
+                      } as React.CSSProperties}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.backgroundColor = e.currentTarget.style.getPropertyValue('--hover-bg');
+                        e.currentTarget.style.color = e.currentTarget.style.getPropertyValue('--hover-text');
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.backgroundColor = '';
+                        e.currentTarget.style.color = '';
+                      }}
                       title="إعادة تعيين السعر"
                     >
                       <RotateCcw size={14} strokeWidth={2.5} />
@@ -363,6 +386,8 @@ export default function MenuPage({
                 </div>
               </div>
             </div>
+
+
 
             {/* Menu Items */}
             {filteredMenusWithProducts.length === 0 ? (
@@ -386,7 +411,7 @@ export default function MenuPage({
                     key={menu._id}
                     className={`menu-section ${menuIndex > 0 ? "page-break-before-category" : ""}`}
                   >
-                    <div className="flex flex-wrap items-center gap-3 mb-8 print:mb-4 pr-4 border-r-[5px] border-[#FF5A5F] rounded-sm print:border-stone-800 print:pr-3">
+                    <div className="flex flex-wrap items-center gap-3 mb-8 print:mb-4 pr-4 border-r-[5px] rounded-sm print:border-stone-800 print:pr-3" style={{ borderColor: 'var(--theme-color, #FF5A5F)' }}>
                       <h2
                         dir="auto"
                         className="text-2xl md:text-3xl font-black text-[#2A2A2A] leading-tight print:text-xl print:text-black"
@@ -436,6 +461,11 @@ export default function MenuPage({
                                         </span>
                                       </div>
                                     )}
+                                    {product.isAvailable && product.activePromotion && (
+                                      <div className="absolute top-2 right-2 bg-rose-500 text-white text-[10px] md:text-xs font-bold px-2 py-1 rounded-lg shadow-md z-10 flex items-center gap-1" style={{ backgroundColor: 'var(--theme-color, #f43f5e)' }}>
+                                        <span className="animate-pulse">% عرض</span>
+                                      </div>
+                                    )}
                                   </div>
                                 )}
                                 <div className="flex flex-col flex-1 min-w-0 justify-between py-0.5 relative">
@@ -448,7 +478,10 @@ export default function MenuPage({
                                   <div>
                                     <h3
                                       dir="auto"
-                                      className={`font-black text-lg md:text-xl wrap-break-word leading-tight transition-colors ${product.isAvailable ? "text-[#2A2A2A] group-hover:text-[#FF5A5F]" : "text-[#5F5F5F] line-through decoration-stone-300"}`}
+                                      className="font-black text-lg md:text-xl wrap-break-word leading-tight transition-colors"
+                                      style={{ color: product.isAvailable ? '#2A2A2A' : '#5F5F5F', textDecoration: product.isAvailable ? 'none' : 'line-through' }}
+                                      onMouseEnter={(e) => product.isAvailable && (e.currentTarget.style.color = company?.primaryColor || '#FF5A5F')}
+                                      onMouseLeave={(e) => product.isAvailable && (e.currentTarget.style.color = '#2A2A2A')}
                                     >
                                       {product.name}
                                     </h3>
@@ -461,19 +494,34 @@ export default function MenuPage({
                                   </div>
 
                                   <div className="flex items-end justify-between mt-3">
-                                    <div
-                                      className={`inline-flex items-baseline gap-1 px-3 py-1 rounded-full ${product.isAvailable ? "bg-[#FF5A5F]/10 border border-[#FF5A5F]/20 shadow-sm" : "bg-stone-100 border border-stone-200"}`}
-                                    >
-                                      <span
-                                        className={`font-black text-base md:text-lg ${product.isAvailable ? "text-[#FF5A5F]" : "text-[#5F5F5F]"}`}
+                                    <div className="flex items-baseline gap-2">
+                                      {product.originalPrice && product.originalPrice !== (product.finalPrice ?? product.price) && (
+                                        <span className="text-stone-400 line-through decoration-rose-300 text-sm md:text-base font-bold">
+                                          {product.originalPrice}
+                                        </span>
+                                      )}
+                                      <div
+                                        className={`inline-flex items-baseline gap-1 px-3 py-1 rounded-full ${product.isAvailable ? (product.activePromotion ? "bg-rose-50 shadow-sm" : "shadow-sm") : "bg-stone-100 border border-stone-200"}`}
+                                        style={product.isAvailable ? {
+                                          backgroundColor: product.activePromotion ? (company?.primaryColor ? `${company.primaryColor}1A` : '#fff1f2') : (company?.primaryColor ? `${company.primaryColor}1A` : '#FF5A5F1A'),
+                                          borderColor: product.activePromotion ? (company?.primaryColor ? `${company.primaryColor}33` : '#ffe4e6') : (company?.primaryColor ? `${company.primaryColor}33` : '#FF5A5F33'),
+                                          borderWidth: '1px',
+                                          borderStyle: 'solid'
+                                        } : {}}
                                       >
-                                        {product.price}
-                                      </span>
-                                      <span
-                                        className={`text-[11px] md:text-xs font-bold ${product.isAvailable ? "text-[#FF5A5F]/80" : "text-stone-400"}`}
-                                      >
-                                        ج.م
-                                      </span>
+                                        <span
+                                          className="font-black text-base md:text-lg"
+                                          style={{ color: product.isAvailable ? (product.activePromotion ? '#e11d48' : (company?.primaryColor || '#FF5A5F')) : '#5F5F5F' }}
+                                        >
+                                          {product.finalPrice ?? product.price}
+                                        </span>
+                                        <span
+                                          className="text-[11px] md:text-xs font-bold"
+                                          style={{ color: product.isAvailable ? (company?.primaryColor ? `${company.primaryColor}CC` : '#FF5A5Fcc') : '#a8a29e' }}
+                                        >
+                                          ج.م
+                                        </span>
+                                      </div>
                                     </div>
                                   </div>
                                 </div>
@@ -489,11 +537,18 @@ export default function MenuPage({
                                     {product.name}
                                   </h3>
                                   <div className="flex-1 border-b-2 border-dotted border-stone-300 mx-3 mb-1.5 opacity-60"></div>
-                                  <div className="font-bold text-lg text-black whitespace-nowrap m-0 p-0 flex items-baseline gap-1">
-                                    {product.price}{" "}
-                                    <span className="text-xs font-normal">
-                                      ج.م
-                                    </span>
+                                  <div className="font-bold text-lg text-black whitespace-nowrap m-0 p-0 flex items-baseline gap-2">
+                                    {product.originalPrice && product.originalPrice !== (product.finalPrice ?? product.price) && (
+                                      <span className="text-stone-400 line-through text-sm">
+                                        {product.originalPrice}
+                                      </span>
+                                    )}
+                                    <div className="flex items-baseline gap-1">
+                                      {product.finalPrice ?? product.price}{" "}
+                                      <span className="text-xs font-normal">
+                                        ج.م
+                                      </span>
+                                    </div>
                                   </div>
                                 </div>
                                 {product.description && (
@@ -521,7 +576,8 @@ export default function MenuPage({
         <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-50 md:hidden print:hidden">
           <button
             onClick={handlePrint}
-            className="flex items-center gap-3 bg-[#FF5A5F] text-white px-8 py-4 rounded-full shadow-[0_10px_30px_rgb(255,90,95,0.3)] font-bold text-lg active:scale-95 transition-transform"
+            className="flex items-center gap-3 text-white px-8 py-4 rounded-full shadow-[0_10px_30px_rgb(255,90,95,0.3)] font-bold text-lg active:scale-95 transition-transform"
+            style={{ backgroundColor: 'var(--theme-color, #FF5A5F)' }}
           >
             <Download size={18} />
             تنزيل المنيو PDF
@@ -535,7 +591,7 @@ export default function MenuPage({
         >
           <DialogContent
             showCloseButton={false}
-            className="w-[95vw] max-w-[480px] p-0 overflow-hidden bg-white/95 backdrop-blur-3xl rounded-[2.5rem] md:rounded-[3rem] border border-white/80 shadow-[0_40px_80px_rgba(0,0,0,0.15)]"
+            className="w-[95vw] max-w-120 p-0 overflow-hidden bg-white/95 backdrop-blur-3xl rounded-[2.5rem] md:rounded-[3rem] border border-white/80 shadow-[0_40px_80px_rgba(0,0,0,0.15)]"
             dir="rtl"
           >
             <DialogHeader className="p-0 border-b-0 m-0 relative">
@@ -543,7 +599,7 @@ export default function MenuPage({
                 {selectedProduct?.name}
               </DialogTitle>
               {selectedProduct?.image?.url ? (
-                <div className="w-full h-[280px] sm:h-[340px] md:h-[380px] relative bg-stone-100/50 overflow-hidden">
+                <div className="w-full h-70 sm:h-85 md:h-95 relative bg-stone-100/50 overflow-hidden">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={selectedProduct.image.url}
@@ -565,12 +621,19 @@ export default function MenuPage({
 
               {/* Price Badge overlapping the image */}
               <div
-                className={`absolute ${selectedProduct?.image?.url ? "bottom-4 md:bottom-6" : "-bottom-6 md:-bottom-8"} left-4 md:left-8 z-20 bg-white/95 backdrop-blur-md px-5 py-2 md:px-6 md:py-3 rounded-full shadow-[0_15px_30px_rgba(0,0,0,0.15)] border border-white/60 flex items-baseline gap-1.5 transform hover:scale-105 transition-transform`}
+                className={`absolute ${selectedProduct?.image?.url ? "bottom-4 md:bottom-6" : "-bottom-6 md:-bottom-8"} left-4 md:left-8 z-20 bg-white/95 backdrop-blur-md px-5 py-2 md:px-6 md:py-3 rounded-full shadow-[0_15px_30px_rgba(0,0,0,0.15)] border border-white/60 flex items-center gap-2 transform hover:scale-105 transition-transform`}
               >
-                <span className="font-black text-2xl md:text-3xl text-[#FF5A5F] tracking-tight">
-                  {selectedProduct?.price}
-                </span>
-                <span className="text-sm font-bold text-[#FF5A5F]/80">ج.م</span>
+                {selectedProduct?.originalPrice && selectedProduct.originalPrice !== (selectedProduct.finalPrice ?? selectedProduct.price) && (
+                  <span className="font-bold text-lg md:text-xl text-stone-400 line-through decoration-rose-300">
+                    {selectedProduct.originalPrice}
+                  </span>
+                )}
+                <div className="flex items-baseline gap-1.5">
+                  <span className="font-black text-2xl md:text-3xl tracking-tight" style={{ color: 'var(--theme-color, #FF5A5F)' }}>
+                    {selectedProduct?.finalPrice ?? selectedProduct?.price}
+                  </span>
+                  <span className="text-sm font-bold opacity-80" style={{ color: 'var(--theme-color, #FF5A5F)' }}>ج.م</span>
+                </div>
               </div>
             </DialogHeader>
 

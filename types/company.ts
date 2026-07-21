@@ -3,7 +3,10 @@ export interface Company {
   name: string;
   slug: string;
   description: string;
-  logo?: string | null;
+  logo?: { url: string; public_id: string } | string | null;
+  cover?: { url: string; public_id: string } | string | null;
+  primaryColor?: string;
+  secondaryColor?: string;
   createdAt: string;
   updatedAt: string;
   __v: number;

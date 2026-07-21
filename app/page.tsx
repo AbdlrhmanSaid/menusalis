@@ -3,10 +3,12 @@
 import { useCompanies } from "@/hooks/usePublicData";
 import { motion } from "framer-motion";
 import Link from "next/link";
-import { UtensilsCrossed, Globe } from "lucide-react";
-
+import { UtensilsCrossed, Globe, Tag, ArrowRight } from "lucide-react";
+import Image from "next/image";
 export default function Home() {
-  const { data: companies, isLoading } = useCompanies();
+  const { data: companies, isLoading: companiesLoading } = useCompanies();
+  
+  const isLoading = companiesLoading;
 
   return (
     <main className="min-h-screen bg-[#fafaf9] relative overflow-hidden font-sans">
@@ -50,12 +52,21 @@ export default function Home() {
             ))}
           </div>
         ) : (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ staggerChildren: 0.15, delayChildren: 0.3 }}
-            className="grid grid-cols-1 md:grid-cols-2 gap-8"
-          >
+          <>
+
+            <div className="flex items-center justify-between mb-8 px-2">
+              <h2 className="text-2xl md:text-3xl font-black text-stone-800 flex items-center gap-2">
+                <UtensilsCrossed className="text-orange-500" size={28} />
+                تصفح المطاعم
+              </h2>
+            </div>
+
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ staggerChildren: 0.15, delayChildren: 0.3 }}
+              className="grid grid-cols-1 md:grid-cols-2 gap-8"
+            >
             {companies?.map((company, idx) => (
               <motion.div
                 key={company._id}
@@ -78,7 +89,7 @@ export default function Home() {
                       {company.logo ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
-                          src={company.logo}
+                          src={typeof company.logo === 'string' ? company.logo : (company.logo?.url || '')}
                           alt={company.name}
                           className="w-full h-full object-cover"
                         />
@@ -119,6 +130,7 @@ export default function Home() {
               </motion.div>
             ))}
           </motion.div>
+          </>
         )}
       </div>
     </main>

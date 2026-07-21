@@ -6,6 +6,7 @@ import {
   getBranchById,
   getMenusByCompanySlug,
   getProducts,
+  getActivePromotionsByCompany,
 } from "../services/publicService";
 import { Menu } from "@/types/menu";
 
@@ -63,5 +64,13 @@ export const useAllMenusProducts = (menus: Menu[]) => {
       queryFn: () => getProducts(menu._id),
       enabled: !!menu._id,
     })),
+  });
+};
+
+export const useActivePromotions = (companySlug: string) => {
+  return useQuery({
+    queryKey: ["public-promotions", companySlug],
+    queryFn: () => getActivePromotionsByCompany(companySlug),
+    enabled: !!companySlug,
   });
 };

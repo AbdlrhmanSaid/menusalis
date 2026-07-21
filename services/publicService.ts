@@ -3,6 +3,7 @@ import { Company } from "@/types/company";
 import { Branch } from "@/types/branch";
 import { Menu } from "@/types/menu";
 import { Product } from "@/types/product";
+import { Promotion } from "@/types/promotion";
 
 type RawCompany = Omit<Company, 'logo'> & { logo?: { url?: string } | null };
 
@@ -45,5 +46,10 @@ export const getMenusByCompanySlug = async (slug: string): Promise<Menu[]> => {
 export const getProducts = async (menuId?: string): Promise<Product[]> => {
   const url = menuId ? `/products?menuId=${menuId}` : "/products";
   const response = await api.get<Product[]>(url);
+  return response.data;
+};
+
+export const getActivePromotionsByCompany = async (companySlug: string): Promise<Promotion[]> => {
+  const response = await api.get<Promotion[]>(`/promotions/company/${companySlug}/active`);
   return response.data;
 };

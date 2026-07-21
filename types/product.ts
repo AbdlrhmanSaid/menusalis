@@ -20,6 +20,9 @@ export interface Product {
     _id: string;
     name: string;
   }[];
+  originalPrice?: number;
+  finalPrice?: number;
+  activePromotion?: any;
   createdAt: string;
   updatedAt: string;
   __v: number;
