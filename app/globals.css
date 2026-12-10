@@ -2,34 +2,40 @@
 
 @theme inline {
   --font-sans: var(--font-plex-arabic), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-reem-kufi), var(--font-plex-arabic), serif;
+  --font-display: var(--font-cairo), var(--font-plex-arabic), ui-sans-serif, sans-serif;
 
-  --color-paper: oklch(0.975 0.004 250);
+  /* ألوان دافئة ومريحة للعين */
+  --color-paper: #faf8f5;
   --color-surface: #ffffff;
-  --color-ink: oklch(0.24 0.02 250);
-  --color-ink-soft: oklch(0.5 0.015 250);
-  --color-line: oklch(0.9 0.006 250);
-  --color-accent: oklch(0.44 0.085 195);
-  --color-success: oklch(0.5 0.11 155);
-  --color-warning: oklch(0.72 0.13 75);
-  --color-danger: oklch(0.55 0.17 25);
+  --color-sand: #f3efe9;
+  --color-ink: #1f2421;
+  --color-ink-soft: #646058;
+  --color-line: #e9e4dc;
+  --color-accent: #0f766e;
+  --color-accent-soft: #e6f2f0;
+  --color-success: #15803d;
+  --color-warning: #b45309;
+  --color-danger: #dc2626;
 }
 
 :root {
   /* لون المطعم. يُستبدل في صفحات الشركة والفرع */
-  --brand-primary: oklch(0.44 0.085 195);
-  --brand-primary-soft: oklch(0.44 0.085 195 / 0.08);
+  --brand-primary: #0f766e;
+  --brand-primary-soft: rgba(15, 118, 110, 0.1);
+  --brand-on-primary: #ffffff;
   /* توافق مع الصفحات القديمة */
   --theme-color: var(--brand-primary);
 }
 
 html {
   -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
 }
 
 body {
   font-family: var(--font-plex-arabic), ui-sans-serif, system-ui, sans-serif;
-  font-feature-settings: "ss01";
+  background-color: var(--color-paper);
+  color: var(--color-ink);
 }
 
 /* الأرقام بعرض ثابت في الأسعار والعدادات */
@@ -41,9 +47,18 @@ body {
 /* سطر النقاط المطبوع */
 .leader {
   flex: 1;
-  min-width: 24px;
-  border-bottom: 2px dotted var(--color-line);
-  margin-bottom: 6px;
+  min-width: 20px;
+  border-bottom: 1.5px dotted var(--color-line);
+  margin-bottom: 5px;
+}
+
+/* إخفاء شريط التمرير مع بقاء التمرير يعمل بسلاسة */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

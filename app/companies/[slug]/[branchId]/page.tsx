@@ -14,8 +14,11 @@ import {
   UtensilsCrossed,
   X,
   Search,
-  ChevronDown,
   RotateCcw,
+  SlidersHorizontal,
+  RefreshCw,
+  Check,
+  Tag,
 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, use, useState, useRef } from "react";
@@ -28,6 +31,14 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { toast } from "react-hot-toast";
+import { SiteFooter } from "@/components/SiteChrome";
+import {
+  formatArabicCount,
+  getBrandStyle,
+  getMediaUrl,
+} from "@/lib/ui-helpers";
+
+type MenuProduct = Product & { isAvailable?: boolean };
 
 export default function MenuPage({
   params,
@@ -36,14 +47,33 @@ export default function MenuPage({
 }) {
   const { slug, branchId } = use(params);
 
-  const { data: company, isLoading: companyLoading } = useCompany(slug);
-  const { data: branch, isLoading: branchLoading } = useBranch(slug, branchId);
-  const { data: menus, isLoading: menusLoading } = useMenus(slug);
-  
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const {
+    data: company,
+    isLoading: companyLoading,
+    isError: companyError,
+    refetch: refetchCompany,
+  } = useCompany(slug);
+  const {
+    data: branch,
+    isLoading: branchLoading,
+    isError: branchError,
+    refetch: refetchBranch,
+  } = useBranch(slug, branchId);
+  const {
+    data: menus,
+    isLoading: menusLoading,
+    isError: menusError,
+    refetch: refetchMenus,
+  } = useMenus(slug);
+
+  const [selectedProduct, setSelectedProduct] = useState<MenuProduct | null>(
+    null,
+  );
   const [searchQuery, setSearchQuery] = useState("");
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
+  const [availableOnly, setAvailableOnly] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [selectedMenuId, setSelectedMenuId] = useState<string>("all");
 
   const productQueries = useAllMenusProducts(menus || []);
@@ -65,6 +95,11 @@ export default function MenuPage({
       .filter((m) => m.products.length > 0);
   }, [menus, productQueries, branchId]);
 
+  const totalAllProducts = useMemo(
+    () => menusWithProducts.reduce((sum, menu) => sum + menu.products.length, 0),
+    [menusWithProducts],
+  );
+
   const filteredMenusWithProducts = useMemo(() => {
     let filtered = menusWithProducts;
 
@@ -79,18 +114,20 @@ export default function MenuPage({
     return filtered
       .map((menu) => {
         const filteredProducts = menu.products.filter((p) => {
-          // Price Filter
+          if (availableOnly && !p.isAvailable) return false;
+
+          const priceValue = p.finalPrice ?? p.price;
           const price =
-            typeof p.price === "number"
-              ? p.price
-              : parseFloat(p.price as unknown as string) || 0;
+            typeof priceValue === "number"
+              ? priceValue
+              : parseFloat(String(priceValue ?? 0)) || 0;
           if (price < min || price > max) return false;
 
-          // Search Query Filter
           if (lowerQuery) {
             const matchesName = p.name.toLowerCase().includes(lowerQuery);
             const matchesDesc =
-              p.description && p.description.toLowerCase().includes(lowerQuery);
+              p.description &&
+              p.description.toLowerCase().includes(lowerQuery);
             if (!matchesName && !matchesDesc) return false;
           }
 
@@ -99,15 +136,39 @@ export default function MenuPage({
         return { ...menu, products: filteredProducts };
       })
       .filter((menu) => menu.products.length > 0);
-  }, [menusWithProducts, searchQuery, minPrice, maxPrice, selectedMenuId]);
+  }, [
+    menusWithProducts,
+    searchQuery,
+    minPrice,
+    maxPrice,
+    availableOnly,
+    selectedMenuId,
+  ]);
 
   const isLoading =
     companyLoading || branchLoading || menusLoading || productsLoading;
+
+  const hasActiveFilters = Boolean(
+    searchQuery.trim() ||
+      minPrice ||
+      maxPrice ||
+      availableOnly ||
+      selectedMenuId !== "all",
+  );
+  const hasSecondaryFilters = Boolean(minPrice || maxPrice || availableOnly);
 
   const totalFilteredProducts = filteredMenusWithProducts.reduce(
     (sum, menu) => sum + menu.products.length,
     0,
   );
+
+  const resetAllFilters = () => {
+    setSearchQuery("");
+    setMinPrice("");
+    setMaxPrice("");
+    setAvailableOnly(false);
+    setSelectedMenuId("all");
+  };
 
   const contentRef = useRef<HTMLDivElement>(null);
 
@@ -139,53 +200,105 @@ export default function MenuPage({
 
   if (isLoading) {
     return (
-      <main className="min-h-screen bg-paper">
-        <div className="mx-auto w-full max-w-3xl px-5 py-8">
-          <div className="h-32 w-full animate-pulse rounded-[10px] bg-line/60" />
-          <div className="mt-6 flex items-center gap-4">
-            <div className="h-16 w-16 animate-pulse rounded-[10px] bg-line/60" />
-            <div className="flex-1">
-              <div className="mb-2 h-5 w-40 animate-pulse rounded bg-line/60" />
-              <div className="h-3 w-2/3 animate-pulse rounded bg-line/40" />
+      <div className="flex min-h-screen flex-col bg-paper">
+        <div className="h-40 w-full animate-pulse bg-sand sm:h-52" />
+        <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-16 sm:px-6">
+          <div className="-mt-10 rounded-2xl border border-line bg-surface p-5 sm:p-7">
+            <div className="flex items-start gap-4">
+              <div className="h-20 w-20 shrink-0 animate-pulse rounded-2xl bg-sand" />
+              <div className="flex-1 space-y-3 py-1">
+                <div className="h-6 w-44 animate-pulse rounded bg-sand" />
+                <div className="h-4 w-2/3 animate-pulse rounded bg-sand/70" />
+              </div>
             </div>
           </div>
-          <div className="mt-8 space-y-3">
+          <div className="mt-6 h-11 w-full animate-pulse rounded-xl bg-surface" />
+          <div className="mt-6 grid grid-cols-1 gap-3.5 md:grid-cols-2">
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-20 animate-pulse rounded-[10px] border border-line bg-surface" />
+              <div
+                key={i}
+                className="h-28 animate-pulse rounded-2xl border border-line bg-surface"
+              />
             ))}
           </div>
-        </div>
-      </main>
+        </main>
+      </div>
+    );
+  }
+
+  if (companyError || branchError || menusError) {
+    return (
+      <div className="flex min-h-screen flex-col bg-paper">
+        <main className="mx-auto flex w-full max-w-xl flex-1 items-center px-4 py-16 sm:px-6">
+          <div className="w-full rounded-2xl border border-line bg-surface p-8 text-center">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-danger/10 text-danger">
+              <RefreshCw size={22} strokeWidth={1.8} />
+            </div>
+            <h1 className="mt-4 font-display text-xl font-bold text-ink">
+              تعذر تحميل قائمة الطعام
+            </h1>
+            <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+              تحقق من اتصالك بالإنترنت ثم حاول مرة أخرى.
+            </p>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  refetchCompany();
+                  refetchBranch();
+                  refetchMenus();
+                }}
+                className="inline-flex h-11 items-center gap-2 rounded-xl bg-accent px-5 text-sm font-semibold text-surface transition-opacity hover:opacity-90"
+              >
+                <RefreshCw size={16} strokeWidth={2} />
+                إعادة المحاولة
+              </button>
+              <Link
+                href={`/companies/${slug}`}
+                className="inline-flex h-11 items-center gap-2 rounded-xl border border-line bg-paper px-5 text-sm font-semibold text-ink transition-colors hover:bg-sand"
+              >
+                <ArrowRight size={16} strokeWidth={2} />
+                العودة للفروع
+              </Link>
+            </div>
+          </div>
+        </main>
+        <SiteFooter />
+      </div>
     );
   }
 
   if (!company || !branch) {
     return (
-      <main className="min-h-screen bg-paper">
-        <div className="mx-auto w-full max-w-3xl px-5 py-16">
-          <div className="rounded-[10px] border border-line bg-surface p-6">
-            <h1 className="font-display text-lg text-ink">الصفحة غير موجودة</h1>
+      <div className="flex min-h-screen flex-col bg-paper">
+        <main className="mx-auto flex w-full max-w-xl flex-1 items-center px-4 py-16 sm:px-6">
+          <div className="w-full rounded-2xl border border-line bg-surface p-8 text-center">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-sand text-ink-soft">
+              <UtensilsCrossed size={22} strokeWidth={1.7} />
+            </div>
+            <h1 className="mt-4 font-display text-xl font-bold text-ink">
+              القائمة غير موجودة
+            </h1>
             <p className="mt-2 text-sm text-ink-soft">
               تحقق من الرابط أو ابدأ من قائمة المطاعم.
             </p>
             <Link
               href="/"
-              className="mt-5 inline-flex h-11 items-center gap-2 rounded-[4px] bg-accent px-5 text-sm font-semibold text-surface hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="mt-6 inline-flex h-11 items-center gap-2 rounded-xl bg-accent px-5 text-sm font-semibold text-surface transition-opacity hover:opacity-90"
             >
-              <ArrowRight size={16} strokeWidth={2} /> كل المطاعم
+              <ArrowRight size={16} strokeWidth={2} />
+              كل المطاعم
             </Link>
           </div>
-        </div>
-      </main>
+        </main>
+        <SiteFooter />
+      </div>
     );
   }
 
   const handleShare = async () => {
     const url = window.location.href;
-    const title =
-      company && branch
-        ? `منيو ${company.name} - فرع ${branch.name}`
-        : "منيو ساليس";
+    const title = `منيو ${company.name} - فرع ${branch.name}`;
 
     if (navigator.share) {
       try {
@@ -195,7 +308,6 @@ export default function MenuPage({
       }
     } else {
       try {
-        // Try the modern clipboard API first
         if (navigator.clipboard && window.isSecureContext) {
           await navigator.clipboard.writeText(url);
           toast.success("تم نسخ الرابط بنجاح!");
@@ -203,7 +315,6 @@ export default function MenuPage({
           throw new Error("Clipboard API not available");
         }
       } catch {
-        // Fallback for non-HTTPS local network testing (e.g., testing on mobile via IP address)
         const textArea = document.createElement("textarea");
         textArea.value = url;
         textArea.style.position = "fixed";
@@ -224,461 +335,703 @@ export default function MenuPage({
     }
   };
 
+  const brandStyle = getBrandStyle(company.primaryColor);
+  const coverUrl = getMediaUrl(company.cover);
+  const logoUrl = getMediaUrl(company.logo);
+
   return (
-    <main
-      className="min-h-screen bg-paper pb-24"
-      style={
-        company?.primaryColor
-          ? ({ "--theme-color": company.primaryColor } as React.CSSProperties)
-          : undefined
-      }
-    >
-      <div ref={contentRef} className="print:bg-white print:m-0 print:p-0">
-        {/* Header Area */}
-        <div 
-          className="h-36 sm:h-52 w-full relative overflow-hidden print:hidden flex items-center justify-center bg-ink"
-          style={company?.primaryColor ? { '--theme-color': company.primaryColor } as React.CSSProperties : undefined}
-        >
-          <div className="absolute inset-0 bg-ink/40 z-10 print:hidden" />
-
-          {/* Cover Image or Blur effect based on Logo */}
-          {(typeof company.cover === 'object' && company.cover?.url) || typeof company.cover === 'string' ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={typeof company.cover === 'string' ? company.cover : (company.cover?.url || '')}
-              alt="Cover"
-              className="w-full h-full object-cover opacity-90 print:opacity-10 print:grayscale"
-            />
-          ) : company.logo ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={typeof company.logo === 'string' ? company.logo : (company.logo?.url || '')}
-              alt="Cover"
-              className="w-full h-full object-cover blur-xl scale-125 opacity-60 print:opacity-10 print:grayscale print:blur-none"
-            />
-          ) : (
-            <div className="w-full h-full bg-linear-to-br from-(--theme-color)/20 to-[#FFF9F0]" />
-          )}
-
-          {/* Top Actions */}
-          <div className="absolute top-3 right-3 sm:top-5 sm:right-5 z-20 flex gap-2 print:hidden">
+    <div className="flex min-h-screen flex-col bg-paper" style={brandStyle}>
+      <div
+        ref={contentRef}
+        className="flex-1 print:m-0 print:bg-white print:p-0"
+      >
+        {/* شريط التنقل والإجراءات العلوي الثابت */}
+        <header className="sticky top-0 z-40 border-b border-line/80 bg-paper/95 backdrop-blur-sm print:hidden">
+          <div className="mx-auto flex h-13 w-full max-w-5xl items-center justify-between gap-2 px-4 sm:px-6">
             <Link
               href={`/companies/${slug}`}
-              aria-label="العودة للفروع"
-              className="flex h-11 w-11 items-center justify-center rounded-[4px] border border-line bg-surface/95 text-ink transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="inline-flex h-9 items-center gap-2 rounded-full border border-line bg-surface px-3.5 text-sm font-semibold text-ink transition-colors hover:bg-sand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
-              <ArrowRight size={20} strokeWidth={1.8} />
+              <ArrowRight size={16} strokeWidth={2} />
+              <span>الفروع</span>
             </Link>
-          </div>
 
-          <div className="absolute top-3 left-3 sm:top-5 sm:left-5 z-20 flex gap-2 print:hidden">
-            <button
-              onClick={handleShare}
-              aria-label="مشاركة المنيو"
-              className="flex h-11 w-11 items-center justify-center rounded-[4px] border border-line bg-surface/95 text-ink transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-              <Share2 size={18} strokeWidth={1.8} />
-            </button>
-            <button
-              onClick={handlePrint}
-              aria-label="تنزيل المنيو PDF"
-              className="flex h-11 w-11 items-center justify-center rounded-[4px] border border-line bg-surface/95 text-ink transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-              <Download size={18} strokeWidth={1.8} />
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleShare}
+                aria-label="مشاركة المنيو"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-xs font-semibold text-ink transition-colors hover:bg-sand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:text-sm"
+              >
+                <Share2 size={15} strokeWidth={2} />
+                <span>مشاركة</span>
+              </button>
+              <button
+                type="button"
+                onClick={handlePrint}
+                aria-label="تحميل المنيو PDF"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold shadow-xs transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:text-sm"
+                style={{
+                  backgroundColor: "var(--brand-primary)",
+                  color: "var(--brand-on-primary)",
+                }}
+              >
+                <Download size={15} strokeWidth={2} />
+                <span>تحميل المنيو PDF</span>
+              </button>
+            </div>
           </div>
+        </header>
+
+        {/* الغلاف */}
+        <div className="relative h-36 w-full overflow-hidden bg-sand sm:h-48 print:hidden">
+          {coverUrl ? (
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={coverUrl}
+                alt={`غلاف ${company.name}`}
+                className="absolute inset-0 h-full w-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-ink/45 via-ink/15 to-transparent" />
+            </>
+          ) : (
+            <div
+              className="h-full w-full"
+              style={{
+                background:
+                  "linear-gradient(135deg, var(--brand-primary-soft) 0%, var(--color-sand) 100%)",
+              }}
+            />
+          )}
         </div>
 
-        <div className="mx-auto w-full max-w-3xl px-5 relative z-20 -mt-10 print:mt-0 print:p-0">
-          <div className="bg-surface border border-line rounded-[10px] p-5 sm:p-7 min-h-[60vh] print:border-none print:min-h-0 print:p-0">
-            {/* Restaurant Profile */}
-            <div className="flex flex-col items-start mb-8 pb-6 border-b border-line print:border-solid print:pb-6 print:mb-8">
-              {company.logo && (
-                <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-[10px] overflow-hidden border border-line -mt-14 sm:-mt-16 mb-4 bg-surface shrink-0 print:mt-0 print:border print:border-stone-300">
+        <div className="mx-auto w-full max-w-5xl px-4 pb-16 sm:px-6 print:max-w-none print:p-0">
+          {/* بطاقة المطعم والفرع */}
+          <section className="relative z-20 -mt-12 rounded-2xl border border-line bg-surface p-5 shadow-[0_4px_20px_rgba(31,36,33,0.05)] sm:-mt-14 sm:p-7 print:mt-0 print:rounded-none print:border-0 print:border-b print:border-stone-300 print:p-0 print:pb-6 print:shadow-none">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+              {logoUrl && (
+                <div className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl border-2 border-surface bg-sand shadow-sm ring-1 ring-line sm:h-24 sm:w-24 print:border print:border-stone-300 print:shadow-none print:ring-0">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={typeof company.logo === 'string' ? company.logo : (company.logo?.url || '')}
+                    src={logoUrl}
                     alt={company.name}
-                    className="w-full h-full object-cover"
+                    className="h-full w-full object-cover"
                   />
                 </div>
               )}
-              <h1 dir="auto" className="text-right font-display font-medium text-[25px] sm:text-[31px] leading-tight text-ink mb-2">
-                {company.name}
-              </h1>
-              {company.description && (
-                <p dir="auto" className="text-right text-ink-soft max-w-lg leading-relaxed text-sm">
-                  {company.description}
-                </p>
-              )}
 
-              <div className="mt-4 flex items-center gap-2 rounded-[4px] border border-line bg-paper px-3 py-2 text-[13px] font-semibold text-ink-soft print:bg-transparent print:p-0 print:border-none">
-                <MapPin size={16} strokeWidth={1.8} style={{ color: 'var(--theme-color)' }} />
-                <span dir="auto">{branch.name}{branch.address ? ` — ${branch.address}` : ""}</span>
-              </div>
-            </div>
-
-            {/* Print Watermark */}
-            <div className="hidden print:block text-center text-ink-soft text-xs mb-8">
-              تم إنشاء هذه القائمة بواسطة منصة منيو سَلِس
-            </div>
-
-            {/* Search & Filters */}
-            <div className="mb-12 max-w-3xl mx-auto print:hidden space-y-4">
-              {/* Main Search Input */}
-              <div className="relative">
-                <div className="absolute inset-y-0 right-3 flex items-center pointer-events-none">
-                  <Search size={17} strokeWidth={1.8} className="text-ink-soft" />
-                </div>
-                <input
-                  type="text"
-                  placeholder="ابحث عن وجبة، مشروب، أو مكون..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full h-12 bg-surface border border-line text-ink rounded-[4px] pr-11 pl-4 focus:outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/25 transition-colors text-[15px]"
-                />
-              </div>
-
-              <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
-                {/* Menu Categories Dropdown */}
-                <div className="relative w-full md:w-auto shrink-0">
-                  <select
-                    value={selectedMenuId}
-                    onChange={(e) => setSelectedMenuId(e.target.value)}
-                    aria-label="تصفية حسب القسم"
-                    className="appearance-none w-full h-11 bg-surface border border-line text-ink font-semibold rounded-[4px] pr-10 pl-4 hover:border-ink-soft/40 focus:outline-none focus:border-accent cursor-pointer transition-colors text-sm"
+              <div className="min-w-0 flex-1">
+                <h1
+                  dir="auto"
+                  className="text-right font-display text-2xl font-bold leading-tight text-ink sm:text-3xl"
+                >
+                  {company.name}
+                </h1>
+                {company.description && (
+                  <p
+                    dir="auto"
+                    className="mt-1.5 max-w-2xl text-right text-sm leading-relaxed text-ink-soft sm:text-[15px]"
                   >
-                    <option value="all">كل الأقسام</option>
-                    {menusWithProducts.map((menu) => (
-                      <option key={menu._id} value={menu._id}>
-                        {menu.name}
-                      </option>
-                    ))}
-                  </select>
-                  <div className="absolute inset-y-0 right-4 flex items-center pointer-events-none">
-                    <ChevronDown size={17} strokeWidth={1.8} className="text-ink-soft" />
-                  </div>
-                </div>
+                    {company.description}
+                  </p>
+                )}
 
-                {/* Price Filter */}
-                <div className="flex items-center gap-2 bg-surface border border-line rounded-[4px] h-11 px-3 w-full md:w-auto shrink-0">
-                  <span className="text-sm font-semibold text-ink-soft shrink-0">
-                    السعر:
-                  </span>
-                  <input
-                    type="number"
-                    inputMode="numeric"
-                    placeholder="من"
-                    value={minPrice}
-                    onChange={(e) => setMinPrice(e.target.value)}
-                    className="tnum w-16 shrink-0 bg-paper border border-line rounded-[4px] py-1.5 px-2 text-center focus:outline-none focus:border-accent font-semibold text-ink text-sm [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                  />
-                  <span className="text-line shrink-0">-</span>
-                  <input
-                    type="number"
-                    inputMode="numeric"
-                    placeholder="إلى"
-                    value={maxPrice}
-                    onChange={(e) => setMaxPrice(e.target.value)}
-                    className="tnum w-16 shrink-0 bg-paper border border-line rounded-[4px] py-1.5 px-2 text-center focus:outline-none focus:border-accent font-semibold text-ink text-sm [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                  />
-                  <span className="text-xs font-semibold text-ink-soft shrink-0">
-                    ج.م
+                <div className="mt-3.5 flex flex-wrap items-center gap-2.5">
+                  <span className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-paper px-3 py-1.5 text-xs font-semibold text-ink sm:text-[13px] print:border-none print:bg-transparent print:p-0">
+                    <MapPin
+                      size={15}
+                      strokeWidth={2}
+                      style={{ color: "var(--brand-primary)" }}
+                    />
+                    <span dir="auto">
+                      {branch.name}
+                      {branch.address ? ` — ${branch.address}` : ""}
+                    </span>
                   </span>
 
-                  {/* Reset Price Button */}
-                  <div
-                    className={`overflow-hidden transition-all duration-300 ${minPrice || maxPrice ? "w-8 opacity-100 ml-1" : "w-0 opacity-0"}`}
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold print:hidden ${
+                      branch.isActive
+                        ? "bg-success/10 text-success"
+                        : "bg-sand text-ink-soft"
+                    }`}
                   >
+                    <span
+                      aria-hidden="true"
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        branch.isActive ? "bg-success" : "bg-ink-soft/60"
+                      }`}
+                    />
+                    {branch.isActive ? "مفتوح الآن" : "مغلق حالياً"}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* علامة الطباعة */}
+          <div className="mb-8 mt-4 hidden text-center text-xs text-ink-soft print:block">
+            تم إنشاء هذه القائمة بواسطة منصة منيو سَلِس
+          </div>
+
+          {/* تنبيه الفرع المغلق */}
+          {branch.isActive === false && (
+            <div className="mt-5 rounded-2xl border border-warning/30 bg-warning/10 px-4 py-3 text-right text-sm font-medium text-ink print:hidden">
+              هذا الفرع مغلق حالياً. يمكنك تصفح المنيو والأسعار، لكن الطلب غير متاح في الوقت الحالي.
+            </div>
+          )}
+
+          {/* شريط البحث والأقسام الثابت */}
+          {menusWithProducts.length > 0 && (
+            <div className="sticky top-13 z-30 -mx-4 mt-6 border-b border-line/90 bg-paper/95 px-4 py-3 backdrop-blur-sm sm:-mx-6 sm:px-6 print:hidden">
+              <div className="flex items-center gap-2.5">
+                <div className="relative flex-1">
+                  <Search
+                    size={17}
+                    strokeWidth={2}
+                    className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-soft"
+                  />
+                  <input
+                    type="search"
+                    placeholder="ابحث عن وجبة، مشروب، أو مكون..."
+                    aria-label="ابحث في المنيو"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="h-11 w-full rounded-xl border border-line bg-surface pr-10 pl-10 text-sm text-ink transition-colors placeholder:text-ink-soft/65 focus:border-accent focus:outline-none focus-visible:ring-3 focus-visible:ring-accent/15 [&::-webkit-search-cancel-button]:hidden"
+                  />
+                  {searchQuery && (
                     <button
-                      onClick={() => {
-                        setMinPrice("");
-                        setMaxPrice("");
-                      }}
-                      className="flex h-8 w-8 items-center justify-center rounded-[4px] border border-line bg-paper text-ink-soft transition-colors hover:border-ink-soft/40 hover:text-ink"
-                      aria-label="إعادة تعيين السعر"
-                      title="إعادة تعيين السعر"
+                      type="button"
+                      onClick={() => setSearchQuery("")}
+                      aria-label="مسح البحث"
+                      className="absolute left-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-sand hover:text-ink"
                     >
-                      <RotateCcw size={14} strokeWidth={2.5} />
+                      <X size={15} strokeWidth={2} />
                     </button>
-                  </div>
+                  )}
                 </div>
+
+                <button
+                  type="button"
+                  onClick={() => setFiltersOpen((prev) => !prev)}
+                  aria-expanded={filtersOpen}
+                  className={`relative inline-flex h-11 shrink-0 items-center gap-2 rounded-xl border px-3.5 text-sm font-semibold transition-colors ${
+                    filtersOpen || hasSecondaryFilters
+                      ? "border-[var(--brand-primary)] bg-[var(--brand-primary-soft)] text-ink"
+                      : "border-line bg-surface text-ink-soft hover:border-ink-soft/40 hover:text-ink"
+                  }`}
+                >
+                  <SlidersHorizontal size={16} strokeWidth={2} />
+                  <span className="hidden sm:inline">تصفية</span>
+                  {hasSecondaryFilters && (
+                    <span
+                      aria-hidden="true"
+                      className="h-2 w-2 rounded-full"
+                      style={{ backgroundColor: "var(--brand-primary)" }}
+                    />
+                  )}
+                </button>
+              </div>
+
+              {/* خيارات التصفية القابلة للطي */}
+              {filtersOpen && (
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface p-3">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setAvailableOnly((prev) => !prev)}
+                      aria-pressed={availableOnly}
+                      className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors ${
+                        availableOnly
+                          ? "border-success/40 bg-success/10 text-success"
+                          : "border-line bg-paper text-ink-soft hover:text-ink"
+                      }`}
+                    >
+                      {availableOnly && <Check size={14} strokeWidth={2.4} />}
+                      <span>المتاح الآن فقط</span>
+                    </button>
+
+                    <div className="flex items-center gap-1.5 rounded-lg border border-line bg-paper px-2.5 py-1">
+                      <span className="text-xs font-semibold text-ink-soft">
+                        السعر:
+                      </span>
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        placeholder="من"
+                        aria-label="أقل سعر"
+                        value={minPrice}
+                        onChange={(e) => setMinPrice(e.target.value)}
+                        className="tnum w-14 rounded bg-surface px-1.5 py-1 text-center text-xs font-semibold text-ink focus:outline-none focus:ring-1 focus:ring-accent [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                      />
+                      <span className="text-xs text-ink-soft">—</span>
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        placeholder="إلى"
+                        aria-label="أعلى سعر"
+                        value={maxPrice}
+                        onChange={(e) => setMaxPrice(e.target.value)}
+                        className="tnum w-14 rounded bg-surface px-1.5 py-1 text-center text-xs font-semibold text-ink focus:outline-none focus:ring-1 focus:ring-accent [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                      />
+                      <span className="text-[11px] font-semibold text-ink-soft">
+                        ج.م
+                      </span>
+                    </div>
+                  </div>
+
+                  {hasActiveFilters && (
+                    <button
+                      type="button"
+                      onClick={resetAllFilters}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-ink-soft transition-colors hover:bg-sand hover:text-ink"
+                    >
+                      <RotateCcw size={13} strokeWidth={2} />
+                      <span>مسح الكل</span>
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {/* تبويبات الأقسام الأفقية */}
+              <div className="no-scrollbar mt-3 flex items-center gap-2 overflow-x-auto pb-0.5">
+                <button
+                  type="button"
+                  onClick={() => setSelectedMenuId("all")}
+                  className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition-colors ${
+                    selectedMenuId === "all"
+                      ? "shadow-xs"
+                      : "border border-line bg-surface text-ink-soft hover:border-ink-soft/40 hover:text-ink"
+                  }`}
+                  style={
+                    selectedMenuId === "all"
+                      ? {
+                          backgroundColor: "var(--brand-primary)",
+                          color: "var(--brand-on-primary)",
+                        }
+                      : undefined
+                  }
+                >
+                  <span>الكل</span>
+                  <span className="tnum opacity-80">({totalAllProducts})</span>
+                </button>
+
+                {menusWithProducts.map((menu) => {
+                  const active = selectedMenuId === menu._id;
+                  return (
+                    <button
+                      key={menu._id}
+                      type="button"
+                      onClick={() => setSelectedMenuId(menu._id)}
+                      className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition-colors ${
+                        active
+                          ? "shadow-xs"
+                          : "border border-line bg-surface text-ink-soft hover:border-ink-soft/40 hover:text-ink"
+                      }`}
+                      style={
+                        active
+                          ? {
+                              backgroundColor: "var(--brand-primary)",
+                              color: "var(--brand-on-primary)",
+                            }
+                          : undefined
+                      }
+                    >
+                      <span dir="auto">{menu.name}</span>
+                      <span className="tnum opacity-80">
+                        ({menu.products.length})
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
+          )}
 
+          {/* عداد النتائج عند التصفية */}
+          {filteredMenusWithProducts.length > 0 && hasActiveFilters && (
+            <div className="mt-5 flex items-center justify-between text-xs font-medium text-ink-soft print:hidden">
+              <span className="tnum">
+                يتم عرض{" "}
+                {formatArabicCount(
+                  totalFilteredProducts,
+                  "صنف",
+                  "صنفين",
+                  "أصناف",
+                )}
+              </span>
+              <button
+                type="button"
+                onClick={resetAllFilters}
+                className="font-semibold text-accent hover:underline"
+              >
+                عرض المنيو كاملًا
+              </button>
+            </div>
+          )}
 
-
-            {/* Closed Branch Notice */}
-            {branch.isActive === false && (
-              <div className="mb-6 rounded-[4px] border border-warning/40 bg-warning/10 px-4 py-3 text-center text-[13px] font-semibold text-ink print:hidden">
-                هذا الفرع مغلق حالياً. يمكنك تصفح المنيو، لكن الطلب غير متاح الآن.
+          {/* قائمة الأصناف */}
+          {filteredMenusWithProducts.length === 0 ? (
+            <div className="mt-8 rounded-2xl border border-line bg-surface p-10 text-center print:hidden">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-sand text-ink-soft">
+                <UtensilsCrossed size={22} strokeWidth={1.7} />
               </div>
-            )}
-
-            {filteredMenusWithProducts.length > 0 && (
-              <div className="tnum mb-3 text-center text-[13px] font-medium text-ink-soft print:hidden">
-                {totalFilteredProducts} صنف
-              </div>
-            )}
-
-            {/* Menu Items */}
-            {filteredMenusWithProducts.length === 0 ? (
-              <div className="text-center py-16 print:hidden bg-surface rounded-[10px] border border-line">
-                <div className="w-14 h-14 bg-paper border border-line rounded-[10px] flex items-center justify-center mx-auto mb-4 text-ink-soft">
-                  <UtensilsCrossed size={24} strokeWidth={1.6} />
-                </div>
-                <h3 className="font-display text-lg text-ink mb-1">
-                  {searchQuery || minPrice || maxPrice
-                    ? "لا توجد نتائج مطابقة للفلتر الحالي"
-                    : "القائمة فارغة"}
-                </h3>
-                <p className="text-ink-soft">
-                  {searchQuery || minPrice || maxPrice
-                    ? "جرب البحث بكلمات مختلفة أو أوسع نطاق السعر."
-                    : "لا توجد منتجات متاحة في هذا الفرع حالياً، يرجى التحقق لاحقاً."}
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-16">
-                {filteredMenusWithProducts.map((menu, menuIndex) => (
-                  <div
-                    key={menu._id}
-                    className={`menu-section ${menuIndex > 0 ? "page-break-before-category" : ""}`}
-                  >
-                    <div className="flex flex-wrap items-baseline gap-2 mb-4 pb-2 border-b border-line print:mb-4 print:border-stone-300">
+              <h3 className="mt-4 font-display text-lg font-bold text-ink">
+                {hasActiveFilters
+                  ? "لا توجد أصناف مطابقة للبحث"
+                  : "القائمة فارغة حالياً"}
+              </h3>
+              <p className="mt-1.5 text-sm text-ink-soft">
+                {hasActiveFilters
+                  ? "جرّب كلمات بحث أخرى أو ألغِ التصفية لعرض جميع الأصناف."
+                  : "لا توجد منتجات متاحة في هذا الفرع حالياً."}
+              </p>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={resetAllFilters}
+                  className="mt-5 inline-flex h-10 items-center gap-2 rounded-xl bg-accent px-4 text-sm font-semibold text-surface transition-opacity hover:opacity-90"
+                >
+                  <RotateCcw size={15} strokeWidth={2} />
+                  إعادة ضبط الفلاتر
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="mt-7 space-y-10 print:mt-6 print:space-y-8">
+              {filteredMenusWithProducts.map((menu, menuIndex) => (
+                <section
+                  key={menu._id}
+                  className={`menu-section ${
+                    menuIndex > 0 ? "page-break-before-category" : ""
+                  }`}
+                >
+                  <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-2.5 print:border-stone-300">
+                    <div>
                       <h2
                         dir="auto"
-                        className="text-right font-display font-medium text-xl sm:text-2xl text-ink leading-tight print:text-xl print:text-black"
+                        className="text-right font-display text-xl font-bold leading-tight text-ink sm:text-2xl print:text-xl print:text-black"
                       >
                         {menu.name}
                       </h2>
                       {menu.description && (
                         <p
                           dir="auto"
-                          className="text-ink-soft font-medium text-sm md:text-base pt-1"
+                          className="mt-1 text-right text-xs text-ink-soft sm:text-sm"
                         >
-                          ({menu.description})
+                          {menu.description}
                         </p>
                       )}
-                      <span className="tnum text-[12px] font-semibold text-ink-soft bg-paper border border-line rounded-[4px] px-2 py-0.5 print:hidden">
-                        {menu.products.length} صنف
-                      </span>
                     </div>
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-10 gap-y-8 print:flex print:flex-col print:gap-y-6">
-                      {menu.products.map(
-                        (product: Product & { isAvailable?: boolean }) => (
-                          <div
-                            key={product._id}
-                            onClick={() =>
-                              product.isAvailable && setSelectedProduct(product)
-                            }
-                          >
-                            <div
-                              className={`group relative print:break-inside-avoid print:page-break-inside-avoid print:mb-4 ${!product.isAvailable ? "opacity-60" : "cursor-pointer"}`}
-                            >
-                              {/* Screen Layout */}
-                              <div
-                                className={`flex items-start gap-3 py-4 border-b border-line print:hidden ${product.isAvailable ? "hover:bg-paper/70 transition-colors duration-150" : ""}`}
-                              >
-                                {product.image?.url && (
-                                  <div className="h-16 w-16 sm:h-20 sm:w-20 rounded-[10px] overflow-hidden shrink-0 bg-paper border border-line relative">
-                                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                                    <img
-                                      src={product.image.url}
-                                      alt={product.name}
-                                      className={`w-full h-full object-cover transition-transform duration-700 ${product.isAvailable ? "group-hover:scale-110" : ""}`}
-                                    />
-                                    {!product.isAvailable && (
-                                      <div className="absolute inset-0 bg-paper/75 flex items-center justify-center">
-                                        <span className="bg-ink/90 text-surface text-[10px] font-semibold px-1.5 py-0.5 rounded-[4px]">
-                                          غير متاح
-                                        </span>
-                                      </div>
-                                    )}
-                                    {product.isAvailable && product.activePromotion && (
-                                      <div className="absolute top-1.5 right-1.5 text-surface text-[10px] font-semibold px-1.5 py-0.5 rounded-[4px] z-10" style={{ backgroundColor: 'var(--theme-color)' }}>
-                                        عرض
-                                      </div>
-                                    )}
-                                  </div>
-                                )}
-                                <div className="flex flex-col flex-1 min-w-0 justify-between py-0.5 relative">
-                                  {!product.image?.url &&
-                                    !product.isAvailable && (
-                                      <span className="absolute top-0 left-0 bg-ink/90 text-surface text-[10px] font-semibold px-1.5 py-0.5 rounded-[4px]">
-                                        غير متاح
-                                      </span>
-                                    )}
-                                  <div>
-                                    <h3
-                                      dir="auto"
-                                      className="text-right font-display font-medium text-base sm:text-lg wrap-break-word leading-snug transition-colors group-hover:text-[var(--theme-color)]"
-                                      style={{ color: product.isAvailable ? 'var(--color-ink)' : 'var(--color-ink-soft)', textDecoration: product.isAvailable ? 'none' : 'line-through' }}
-                                    >
-                                      {product.name}
-                                    </h3>
-                                    <p
-                                      dir="auto"
-                                      className="text-right text-ink-soft wrap-break-word leading-relaxed text-[13px] mt-1"
-                                    >
-                                      {product.description}
-                                    </p>
-                                  </div>
+                    <span className="tnum rounded-full bg-sand px-3 py-0.5 text-xs font-semibold text-ink-soft print:hidden">
+                      {formatArabicCount(
+                        menu.products.length,
+                        "صنف",
+                        "صنفين",
+                        "أصناف",
+                      )}
+                    </span>
+                  </div>
 
-                                  <div className="mt-2 flex items-end gap-2">
-                                    <div className="leader" aria-hidden="true" />
-                                    <div className="w-24 shrink-0 flex items-baseline justify-start gap-1.5">
-                                      {product.originalPrice && product.originalPrice !== (product.finalPrice ?? product.price) && (
-                                        <span className="tnum text-ink-soft line-through text-[13px]">
-                                          {product.originalPrice}
-                                        </span>
-                                      )}
-                                      <span
-                                        data-price
-                                        className="font-display text-lg sm:text-xl leading-none"
-                                        style={{ color: product.isAvailable ? 'var(--theme-color)' : 'var(--color-ink-soft)' }}
-                                      >
-                                        {product.finalPrice ?? product.price}
-                                      </span>
-                                      <span className="text-[12px] font-semibold text-ink-soft">ج.م</span>
-                                    </div>
-                                  </div>
+                  <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 print:flex print:flex-col print:gap-y-5">
+                    {menu.products.map((product: MenuProduct) => {
+                      const available = Boolean(product.isAvailable);
+                      const finalPrice = product.finalPrice ?? product.price;
+                      const hasDiscount = Boolean(
+                        product.originalPrice &&
+                          product.originalPrice !== finalPrice,
+                      );
+
+                      const cardInner = (
+                        <>
+                          {product.image?.url && (
+                            <div className="relative h-22 w-22 shrink-0 overflow-hidden rounded-xl border border-line/80 bg-sand sm:h-24 sm:w-24">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={product.image.url}
+                                alt={product.name}
+                                className={`h-full w-full object-cover transition-transform duration-300 ${
+                                  available ? "group-hover:scale-105" : "grayscale-[40%]"
+                                }`}
+                                loading="lazy"
+                              />
+                              {!available && (
+                                <div className="absolute inset-0 flex items-center justify-center bg-ink/45">
+                                  <span className="rounded-md bg-surface/95 px-2 py-0.5 text-[10px] font-bold text-ink">
+                                    غير متاح
+                                  </span>
                                 </div>
+                              )}
+                              {available && product.activePromotion && (
+                                <span
+                                  className="absolute right-1.5 top-1.5 rounded-md px-1.5 py-0.5 text-[10px] font-bold shadow-xs"
+                                  style={{
+                                    backgroundColor: "var(--brand-primary)",
+                                    color: "var(--brand-on-primary)",
+                                  }}
+                                >
+                                  عرض
+                                </span>
+                              )}
+                            </div>
+                          )}
+
+                          <div className="flex min-w-0 flex-1 flex-col justify-between">
+                            <div>
+                              <div className="flex items-start justify-between gap-2">
+                                <h3
+                                  dir="auto"
+                                  className={`text-right font-display text-base font-bold leading-snug sm:text-[17px] ${
+                                    available
+                                      ? "text-ink transition-colors group-hover:text-[var(--brand-primary)]"
+                                      : "text-ink-soft"
+                                  }`}
+                                >
+                                  {product.name}
+                                </h3>
+
+                                {!product.image?.url && !available && (
+                                  <span className="shrink-0 rounded-full bg-sand px-2 py-0.5 text-[11px] font-semibold text-ink-soft">
+                                    غير متاح
+                                  </span>
+                                )}
+                                {!product.image?.url &&
+                                  available &&
+                                  product.activePromotion && (
+                                    <span
+                                      className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold"
+                                      style={{
+                                        backgroundColor:
+                                          "var(--brand-primary-soft)",
+                                        color: "var(--brand-primary)",
+                                      }}
+                                    >
+                                      عرض
+                                    </span>
+                                  )}
                               </div>
 
-                              {/* Print Layout */}
-                              <div className="hidden print:block w-full border-b border-stone-200/60 pb-3">
-                                <div className="flex items-baseline justify-between w-full">
-                                  <h3
-                                    dir="auto"
-                                    className="font-bold text-lg leading-snug m-0 p-0 text-black"
-                                  >
-                                    {product.name}
-                                  </h3>
-                                  <div className="flex-1 border-b-2 border-dotted border-stone-300 mx-3 mb-1.5 opacity-60"></div>
-                                  <div className="font-bold text-lg text-black whitespace-nowrap m-0 p-0 flex items-baseline gap-2">
-                                    {product.originalPrice && product.originalPrice !== (product.finalPrice ?? product.price) && (
-                                      <span className="text-stone-400 line-through text-sm">
-                                        {product.originalPrice}
-                                      </span>
-                                    )}
-                                    <div className="flex items-baseline gap-1">
-                                      {product.finalPrice ?? product.price}{" "}
-                                      <span className="text-xs font-normal">
-                                        ج.م
-                                      </span>
-                                    </div>
-                                  </div>
-                                </div>
-                                {product.description && (
-                                  <p
-                                    dir="auto"
-                                    className="text-stone-600 text-sm mt-1 leading-relaxed w-[85%]"
-                                  >
-                                    {product.description}
-                                  </p>
+                              {product.description && (
+                                <p
+                                  dir="auto"
+                                  className="mt-1 line-clamp-2 text-right text-xs leading-relaxed text-ink-soft sm:text-[13px]"
+                                >
+                                  {product.description}
+                                </p>
+                              )}
+                            </div>
+
+                            <div className="mt-3 flex items-end gap-2.5">
+                              <div className="leader" aria-hidden="true" />
+                              <div className="flex shrink-0 items-baseline gap-1.5">
+                                {hasDiscount && (
+                                  <span className="tnum text-xs text-ink-soft line-through">
+                                    {product.originalPrice}
+                                  </span>
                                 )}
+                                <span
+                                  data-price
+                                  className="tnum font-display text-lg font-bold leading-none sm:text-xl"
+                                  style={{
+                                    color: available
+                                      ? "var(--brand-primary)"
+                                      : "var(--color-ink-soft)",
+                                  }}
+                                >
+                                  {finalPrice}
+                                </span>
+                                <span className="text-[11px] font-semibold text-ink-soft">
+                                  ج.م
+                                </span>
                               </div>
                             </div>
                           </div>
-                        ),
-                      )}
-                    </div>
+                        </>
+                      );
+
+                      return (
+                        <div
+                          key={product._id}
+                          className="print:mb-4 print:break-inside-avoid print:page-break-inside-avoid"
+                        >
+                          {/* عرض الشاشة */}
+                          {available ? (
+                            <button
+                              type="button"
+                              onClick={() => setSelectedProduct(product)}
+                              className="group flex h-full w-full items-stretch gap-3.5 rounded-2xl border border-line bg-surface p-3.5 text-right shadow-[0_1px_2px_rgba(31,36,33,0.03)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--brand-primary)]/40 hover:shadow-[0_8px_20px_rgba(31,36,33,0.06)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:p-4 print:hidden"
+                            >
+                              {cardInner}
+                            </button>
+                          ) : (
+                            <div
+                              aria-disabled="true"
+                              className="flex h-full w-full items-stretch gap-3.5 rounded-2xl border border-line/80 bg-surface/65 p-3.5 text-right opacity-75 sm:p-4 print:hidden"
+                            >
+                              {cardInner}
+                            </div>
+                          )}
+
+                          {/* تخطيط الطباعة (PDF) */}
+                          <div className="hidden w-full border-b border-stone-200/70 pb-3 print:block">
+                            <div className="flex w-full items-baseline justify-between">
+                              <h3
+                                dir="auto"
+                                className="m-0 p-0 text-lg font-bold leading-snug text-black"
+                              >
+                                {product.name}
+                              </h3>
+                              <div className="mx-3 mb-1.5 flex-1 border-b-2 border-dotted border-stone-300 opacity-60" />
+                              <div className="m-0 flex items-baseline gap-2 whitespace-nowrap p-0 text-lg font-bold text-black">
+                                {hasDiscount && (
+                                  <span className="text-sm text-stone-400 line-through">
+                                    {product.originalPrice}
+                                  </span>
+                                )}
+                                <div className="flex items-baseline gap-1">
+                                  {finalPrice}{" "}
+                                  <span className="text-xs font-normal">
+                                    ج.م
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+                            {product.description && (
+                              <p
+                                dir="auto"
+                                className="mt-1 w-[85%] text-sm leading-relaxed text-stone-600"
+                              >
+                                {product.description}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
-                ))}
-              </div>
-            )}
-          </div>
+                </section>
+              ))}
+            </div>
+          )}
         </div>
 
-        {/* Floating Download Button (Mobile Friendly) */}
-        <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-50 md:hidden print:hidden">
-          <button
-            onClick={handlePrint}
-            className="flex h-12 items-center gap-2 rounded-[4px] px-6 text-sm font-semibold text-surface shadow-[0_12px_32px_oklch(0.24_0.02_250/0.18)] transition-opacity hover:opacity-90"
-            style={{ backgroundColor: 'var(--theme-color)' }}
-          >
-            <Download size={18} />
-            تنزيل المنيو PDF
-          </button>
-        </div>
-
-        {/* Product Details Dialog */}
+        {/* نافذة تفاصيل الصنف */}
         <Dialog
           open={!!selectedProduct}
           onOpenChange={(open) => !open && setSelectedProduct(null)}
         >
           <DialogContent
             showCloseButton={false}
-            className="w-[95vw] max-w-120 p-0 overflow-hidden bg-surface rounded-[10px] border border-line shadow-[0_12px_32px_oklch(0.24_0.02_250/0.12)]"
+            className="w-[94vw] max-w-lg overflow-hidden rounded-2xl border border-line bg-surface p-0 shadow-[0_20px_50px_rgba(31,36,33,0.16)]"
             dir="rtl"
           >
-            <DialogHeader className="p-0 border-b-0 m-0 relative">
+            <DialogHeader className="relative m-0 border-b-0 p-0">
               <DialogTitle className="sr-only">
                 {selectedProduct?.name}
               </DialogTitle>
+
               {selectedProduct?.image?.url ? (
-                <div className="w-full h-64 sm:h-80 relative bg-paper overflow-hidden">
+                <div className="relative h-60 w-full overflow-hidden bg-sand sm:h-72">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={selectedProduct.image.url}
                     alt={selectedProduct.name}
-                    className="w-full h-full object-cover transition-transform duration-1000 hover:scale-105"
+                    className="h-full w-full object-cover"
                   />
-                  <div className="absolute inset-0 bg-linear-to-t from-black/60 via-black/10 to-transparent pointer-events-none" />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/40 via-transparent to-ink/20" />
                 </div>
-              ) : (
-                <div className="w-full h-40 bg-paper" />
-              )}
+              ) : null}
 
               <button
+                type="button"
                 onClick={() => setSelectedProduct(null)}
                 aria-label="إغلاق"
-                className="absolute top-3 right-3 z-20 flex h-11 w-11 items-center justify-center rounded-[4px] border border-line bg-surface text-ink transition-colors hover:bg-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className={`flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface/95 text-ink shadow-sm transition-colors hover:bg-sand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                  selectedProduct?.image?.url
+                    ? "absolute right-3.5 top-3.5 z-20"
+                    : "absolute left-4 top-4 z-20"
+                }`}
               >
-                <X size={20} strokeWidth={1.8} />
+                <X size={18} strokeWidth={2} />
               </button>
-
-              {/* Price Badge overlapping the image */}
-              <div
-                className={`absolute ${selectedProduct?.image?.url ? "bottom-4" : "-bottom-5"} left-4 z-20 bg-surface px-4 py-2 rounded-[4px] border border-line shadow-[0_12px_32px_oklch(0.24_0.02_250/0.12)] flex items-baseline gap-2`}
-              >
-                {selectedProduct?.originalPrice && selectedProduct.originalPrice !== (selectedProduct.finalPrice ?? selectedProduct.price) && (
-                  <span className="tnum text-base font-medium text-ink-soft line-through">
-                    {selectedProduct.originalPrice}
-                  </span>
-                )}
-                <div className="flex items-baseline gap-1.5">
-                  <span className="tnum font-display text-2xl leading-none" style={{ color: 'var(--theme-color)' }}>
-                    {selectedProduct?.finalPrice ?? selectedProduct?.price}
-                  </span>
-                  <span className="text-sm font-semibold text-ink-soft">ج.م</span>
-                </div>
-              </div>
             </DialogHeader>
 
-            <div className="p-5 sm:p-7">
-              <h2
-                dir="auto"
-                className="text-right font-display font-medium text-2xl wrap-break-word leading-tight text-ink mb-2"
-              >
-                {selectedProduct?.name}
-              </h2>
-
-              {selectedProduct?.description && (
-                <div className="mt-3 md:mt-4 max-h-[25vh] overflow-y-auto pr-2 custom-scrollbar">
-                  <p
-                    dir="auto"
-                    className="text-right text-ink-soft wrap-break-word leading-relaxed text-sm sm:text-base"
-                  >
-                    {selectedProduct.description}
-                  </p>
+            {selectedProduct && (
+              <div className="p-5 sm:p-6">
+                <div className="flex flex-wrap items-center gap-2">
+                  {selectedProduct.menu?.name && (
+                    <span className="rounded-full bg-sand px-3 py-1 text-xs font-semibold text-ink-soft">
+                      {selectedProduct.menu.name}
+                    </span>
+                  )}
+                  {selectedProduct.activePromotion && (
+                    <span
+                      className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold"
+                      style={{
+                        backgroundColor: "var(--brand-primary)",
+                        color: "var(--brand-on-primary)",
+                      }}
+                    >
+                      <Tag size={12} strokeWidth={2.2} />
+                      <span>عرض خاص</span>
+                    </span>
+                  )}
                 </div>
-              )}
-            </div>
+
+                <h2
+                  dir="auto"
+                  className="mt-3 text-right font-display text-2xl font-bold leading-snug text-ink"
+                >
+                  {selectedProduct.name}
+                </h2>
+
+                <div className="mt-3 inline-flex items-baseline gap-2 rounded-xl border border-line bg-paper px-3.5 py-2">
+                  {selectedProduct.originalPrice &&
+                    selectedProduct.originalPrice !==
+                      (selectedProduct.finalPrice ?? selectedProduct.price) && (
+                      <span className="tnum text-sm font-medium text-ink-soft line-through">
+                        {selectedProduct.originalPrice}
+                      </span>
+                    )}
+                  <span
+                    className="tnum font-display text-2xl font-bold leading-none"
+                    style={{ color: "var(--brand-primary)" }}
+                  >
+                    {selectedProduct.finalPrice ?? selectedProduct.price}
+                  </span>
+                  <span className="text-xs font-semibold text-ink-soft">
+                    ج.م
+                  </span>
+                </div>
+
+                {selectedProduct.description && (
+                  <div className="mt-4 max-h-[30vh] overflow-y-auto border-t border-line/70 pt-4">
+                    <p
+                      dir="auto"
+                      className="text-right text-sm leading-relaxed text-ink-soft sm:text-[15px]"
+                    >
+                      {selectedProduct.description}
+                    </p>
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedProduct(null)}
+                  className="mt-6 h-11 w-full rounded-xl bg-sand text-sm font-semibold text-ink transition-colors hover:bg-line/80 focus-visible:outline-2 focus-visible:outline-accent"
+                >
+                  إغلاق
+                </button>
+              </div>
+            )}
           </DialogContent>
         </Dialog>
       </div>
-    </main>
+
+      <div className="print:hidden">
+        <SiteFooter />
+      </div>
+    </div>
   );
 }
