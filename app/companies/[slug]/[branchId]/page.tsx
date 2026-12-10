@@ -6,7 +6,6 @@ import {
   useMenus,
   useAllMenusProducts,
 } from "@/hooks/usePublicData";
-import { motion } from "framer-motion";
 import {
   ArrowRight,
   Download,
@@ -105,6 +104,11 @@ export default function MenuPage({
   const isLoading =
     companyLoading || branchLoading || menusLoading || productsLoading;
 
+  const totalFilteredProducts = filteredMenusWithProducts.reduce(
+    (sum, menu) => sum + menu.products.length,
+    0,
+  );
+
   const contentRef = useRef<HTMLDivElement>(null);
 
   const handlePrint = useReactToPrint({
@@ -135,30 +139,44 @@ export default function MenuPage({
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-[#fafaf9]">
-        <div className="w-16 h-16 border-4 border-rose-200 border-t-rose-500 rounded-full animate-spin mb-6" />
-        <p className="text-stone-500 font-bold text-lg animate-pulse">
-          جاري تحضير قائمة الطعام...
-        </p>
-      </div>
+      <main className="min-h-screen bg-paper">
+        <div className="mx-auto w-full max-w-3xl px-5 py-8">
+          <div className="h-32 w-full animate-pulse rounded-[10px] bg-line/60" />
+          <div className="mt-6 flex items-center gap-4">
+            <div className="h-16 w-16 animate-pulse rounded-[10px] bg-line/60" />
+            <div className="flex-1">
+              <div className="mb-2 h-5 w-40 animate-pulse rounded bg-line/60" />
+              <div className="h-3 w-2/3 animate-pulse rounded bg-line/40" />
+            </div>
+          </div>
+          <div className="mt-8 space-y-3">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="h-20 animate-pulse rounded-[10px] border border-line bg-surface" />
+            ))}
+          </div>
+        </div>
+      </main>
     );
   }
 
   if (!company || !branch) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#fafaf9]">
-        <div className="text-center p-10 bg-white rounded-4xl shadow-xl">
-          <h2 className="text-2xl font-bold text-stone-800 mb-4">
-            عذراً، الصفحة المطلوبة غير موجودة
-          </h2>
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 px-6 py-3 bg-rose-50 text-rose-600 font-bold rounded-full hover:bg-rose-100 transition-colors"
-          >
-            <ArrowRight size={20} /> العودة للرئيسية
-          </Link>
+      <main className="min-h-screen bg-paper">
+        <div className="mx-auto w-full max-w-3xl px-5 py-16">
+          <div className="rounded-[10px] border border-line bg-surface p-6">
+            <h1 className="font-display text-lg text-ink">الصفحة غير موجودة</h1>
+            <p className="mt-2 text-sm text-ink-soft">
+              تحقق من الرابط أو ابدأ من قائمة المطاعم.
+            </p>
+            <Link
+              href="/"
+              className="mt-5 inline-flex h-11 items-center gap-2 rounded-[4px] bg-accent px-5 text-sm font-semibold text-surface hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              <ArrowRight size={16} strokeWidth={2} /> كل المطاعم
+            </Link>
+          </div>
         </div>
-      </div>
+      </main>
     );
   }
 
@@ -207,17 +225,21 @@ export default function MenuPage({
   };
 
   return (
-    <main className="min-h-screen bg-[#fafaf9] relative pb-24 font-sans selection:bg-rose-200 selection:text-rose-900">
+    <main
+      className="min-h-screen bg-paper pb-24"
+      style={
+        company?.primaryColor
+          ? ({ "--theme-color": company.primaryColor } as React.CSSProperties)
+          : undefined
+      }
+    >
       <div ref={contentRef} className="print:bg-white print:m-0 print:p-0">
-        {/* Decorative Background for screen only */}
-        <div className="print:hidden absolute top-0 left-0 w-full h-[50vh] bg-linear-to-b from-stone-200/40 to-transparent pointer-events-none" />
-
         {/* Header Area */}
         <div 
-          className="h-[28vh] md:h-[35vh] w-full relative overflow-hidden print:hidden flex items-center justify-center bg-stone-100"
-          style={company?.primaryColor ? { '--theme-color': company.primaryColor } as React.CSSProperties : { '--theme-color': '#FF5A5F' } as React.CSSProperties}
+          className="h-36 sm:h-52 w-full relative overflow-hidden print:hidden flex items-center justify-center bg-ink"
+          style={company?.primaryColor ? { '--theme-color': company.primaryColor } as React.CSSProperties : undefined}
         >
-          <div className="absolute inset-0 bg-linear-to-b from-[#2A2A2A]/20 via-transparent to-[#2A2A2A]/40 z-10 print:hidden" />
+          <div className="absolute inset-0 bg-ink/40 z-10 print:hidden" />
 
           {/* Cover Image or Blur effect based on Logo */}
           {(typeof company.cover === 'object' && company.cover?.url) || typeof company.cover === 'string' ? (
@@ -239,37 +261,40 @@ export default function MenuPage({
           )}
 
           {/* Top Actions */}
-          <div className="absolute top-6 right-6 z-20 flex gap-3 print:hidden">
+          <div className="absolute top-3 right-3 sm:top-5 sm:right-5 z-20 flex gap-2 print:hidden">
             <Link
               href={`/companies/${slug}`}
-              className="w-12 h-12 rounded-full bg-white/20 backdrop-blur-xl border border-white/30 flex items-center justify-center text-white hover:bg-white hover:text-[#2A2A2A] transition-all shadow-lg hover:scale-105"
+              aria-label="العودة للفروع"
+              className="flex h-11 w-11 items-center justify-center rounded-[4px] border border-line bg-surface/95 text-ink transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
-              <ArrowRight size={22} strokeWidth={2.5} />
+              <ArrowRight size={20} strokeWidth={1.8} />
             </Link>
           </div>
 
-          <div className="absolute top-6 left-6 z-20 flex gap-3 print:hidden">
+          <div className="absolute top-3 left-3 sm:top-5 sm:left-5 z-20 flex gap-2 print:hidden">
             <button
               onClick={handleShare}
-              className="w-12 h-12 rounded-full bg-white/20 backdrop-blur-xl border border-white/30 flex items-center justify-center text-white hover:bg-white hover:text-[#2A2A2A] transition-all shadow-lg hover:scale-105"
+              aria-label="مشاركة المنيو"
+              className="flex h-11 w-11 items-center justify-center rounded-[4px] border border-line bg-surface/95 text-ink transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
-              <Share2 size={20} strokeWidth={2.5} />
+              <Share2 size={18} strokeWidth={1.8} />
             </button>
             <button
               onClick={handlePrint}
-              className="w-12 h-12 rounded-full bg-white/20 backdrop-blur-xl border border-white/30 flex items-center justify-center text-white hover:bg-white hover:text-[#2A2A2A] transition-all shadow-lg hover:scale-105"
+              aria-label="تنزيل المنيو PDF"
+              className="flex h-11 w-11 items-center justify-center rounded-[4px] border border-line bg-surface/95 text-ink transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
-              <Download size={20} strokeWidth={2.5} />
+              <Download size={18} strokeWidth={1.8} />
             </button>
           </div>
         </div>
 
-        <div className="container mx-auto px-4 relative z-20 -mt-20 max-w-5xl print:mt-0 print:p-0">
-          <div className="bg-white/60 backdrop-blur-3xl rounded-[3rem] shadow-[0_10px_40px_rgb(0,0,0,0.04)] border border-white/80 p-6 md:p-12 min-h-[60vh] print:shadow-none print:bg-white print:border-none print:min-h-0 print:p-0">
+        <div className="mx-auto w-full max-w-3xl px-5 relative z-20 -mt-10 print:mt-0 print:p-0">
+          <div className="bg-surface border border-line rounded-[10px] p-5 sm:p-7 min-h-[60vh] print:border-none print:min-h-0 print:p-0">
             {/* Restaurant Profile */}
-            <div className="flex flex-col items-center text-center mb-14 pb-10 border-b border-[#2A2A2A]/5 print:border-solid print:pb-6 print:mb-8">
+            <div className="flex flex-col items-start mb-8 pb-6 border-b border-line print:border-solid print:pb-6 print:mb-8">
               {company.logo && (
-                <div className="w-32 h-32 md:w-44 md:h-44 rounded-[2.5rem] overflow-hidden shadow-[0_15px_35px_rgb(0,0,0,0.06)] border-[6px] border-white -mt-28 md:-mt-36 mb-6 bg-white shrink-0 print:mt-0 print:border-2 print:border-stone-200 print:shadow-none">
+                <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-[10px] overflow-hidden border border-line -mt-14 sm:-mt-16 mb-4 bg-surface shrink-0 print:mt-0 print:border print:border-stone-300">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={typeof company.logo === 'string' ? company.logo : (company.logo?.url || '')}
@@ -278,21 +303,23 @@ export default function MenuPage({
                   />
                 </div>
               )}
-              <h1 className="text-4xl md:text-5xl font-black text-[#2A2A2A] tracking-tight mb-3">
+              <h1 dir="auto" className="text-right font-display font-medium text-[25px] sm:text-[31px] leading-tight text-ink mb-2">
                 {company.name}
               </h1>
-              <p className="text-[#5F5F5F] font-medium max-w-lg mx-auto leading-relaxed text-base md:text-lg">
-                {company.description}
-              </p>
+              {company.description && (
+                <p dir="auto" className="text-right text-ink-soft max-w-lg leading-relaxed text-sm">
+                  {company.description}
+                </p>
+              )}
 
-              <div className="inline-flex items-center gap-2.5 mt-6 bg-white border border-[var(--theme-color, #FF5A5F)]/10 px-6 py-3 rounded-full text-sm md:text-base font-bold text-[#5F5F5F] shadow-sm print:bg-transparent print:p-0 print:border-none print:shadow-none">
-                <MapPin size={20} style={{ color: 'var(--theme-color, #FF5A5F)' }} />
-                {branch.name} {branch.address ? `- ${branch.address}` : ""}
+              <div className="mt-4 flex items-center gap-2 rounded-[4px] border border-line bg-paper px-3 py-2 text-[13px] font-semibold text-ink-soft print:bg-transparent print:p-0 print:border-none">
+                <MapPin size={16} strokeWidth={1.8} style={{ color: 'var(--theme-color)' }} />
+                <span dir="auto">{branch.name}{branch.address ? ` — ${branch.address}` : ""}</span>
               </div>
             </div>
 
             {/* Print Watermark */}
-            <div className="hidden print:block text-center text-stone-400 text-xs mb-8">
+            <div className="hidden print:block text-center text-ink-soft text-xs mb-8">
               تم إنشاء هذه القائمة بواسطة منصة منيو سَلِس
             </div>
 
@@ -300,25 +327,26 @@ export default function MenuPage({
             <div className="mb-12 max-w-3xl mx-auto print:hidden space-y-4">
               {/* Main Search Input */}
               <div className="relative">
-                <div className="absolute inset-y-0 right-5 flex items-center pointer-events-none">
-                  <Search size={22} className="text-stone-400" />
+                <div className="absolute inset-y-0 right-3 flex items-center pointer-events-none">
+                  <Search size={17} strokeWidth={1.8} className="text-ink-soft" />
                 </div>
                 <input
                   type="text"
                   placeholder="ابحث عن وجبة، مشروب، أو مكون..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-white border border-stone-200 text-[#2A2A2A] rounded-full py-4 pr-14 pl-6 focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 transition-all shadow-sm hover:shadow-md font-medium text-lg"
+                  className="w-full h-12 bg-surface border border-line text-ink rounded-[4px] pr-11 pl-4 focus:outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/25 transition-colors text-[15px]"
                 />
               </div>
 
               <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
                 {/* Menu Categories Dropdown */}
-                <div className="relative w-full md:w-auto shrink-0 shadow-sm rounded-full">
+                <div className="relative w-full md:w-auto shrink-0">
                   <select
                     value={selectedMenuId}
                     onChange={(e) => setSelectedMenuId(e.target.value)}
-                    className="appearance-none w-full bg-white border border-stone-200 text-[#5F5F5F] font-bold rounded-full py-2.5 pr-12 pl-6 hover:border-[#2A2A2A]/30 focus:outline-none focus:ring-2 focus:ring-[var(--theme-color, #FF5A5F)]/20 cursor-pointer transition-colors text-sm"
+                    aria-label="تصفية حسب القسم"
+                    className="appearance-none w-full h-11 bg-surface border border-line text-ink font-semibold rounded-[4px] pr-10 pl-4 hover:border-ink-soft/40 focus:outline-none focus:border-accent cursor-pointer transition-colors text-sm"
                   >
                     <option value="all">كل الأقسام</option>
                     {menusWithProducts.map((menu) => (
@@ -328,31 +356,33 @@ export default function MenuPage({
                     ))}
                   </select>
                   <div className="absolute inset-y-0 right-4 flex items-center pointer-events-none">
-                    <ChevronDown size={18} className="text-stone-400" />
+                    <ChevronDown size={17} strokeWidth={1.8} className="text-ink-soft" />
                   </div>
                 </div>
 
                 {/* Price Filter */}
-                <div className="flex items-center gap-2 bg-white border border-stone-200 rounded-full p-2 w-full md:w-auto shadow-sm shrink-0">
-                  <span className="text-sm font-bold text-stone-500 mr-3">
+                <div className="flex items-center gap-2 bg-surface border border-line rounded-[4px] h-11 px-3 w-full md:w-auto shrink-0">
+                  <span className="text-sm font-semibold text-ink-soft shrink-0">
                     السعر:
                   </span>
                   <input
                     type="number"
+                    inputMode="numeric"
                     placeholder="من"
                     value={minPrice}
                     onChange={(e) => setMinPrice(e.target.value)}
-                    className="w-16 bg-stone-50 rounded-full py-1 text-center focus:outline-none focus:ring-1 focus:ring-[var(--theme-color, #FF5A5F)]/50 font-bold text-[#2A2A2A] text-sm"
+                    className="tnum w-16 shrink-0 bg-paper border border-line rounded-[4px] py-1.5 px-2 text-center focus:outline-none focus:border-accent font-semibold text-ink text-sm [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                   />
-                  <span className="text-stone-300">-</span>
+                  <span className="text-line shrink-0">-</span>
                   <input
                     type="number"
+                    inputMode="numeric"
                     placeholder="إلى"
                     value={maxPrice}
                     onChange={(e) => setMaxPrice(e.target.value)}
-                    className="w-16 bg-stone-50 rounded-full py-1 text-center focus:outline-none focus:ring-1 focus:ring-[var(--theme-color, #FF5A5F)]/50 font-bold text-[#2A2A2A] text-sm"
+                    className="tnum w-16 shrink-0 bg-paper border border-line rounded-[4px] py-1.5 px-2 text-center focus:outline-none focus:border-accent font-semibold text-ink text-sm [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                   />
-                  <span className="text-xs font-bold text-stone-400 ml-3">
+                  <span className="text-xs font-semibold text-ink-soft shrink-0">
                     ج.م
                   </span>
 
@@ -365,19 +395,8 @@ export default function MenuPage({
                         setMinPrice("");
                         setMaxPrice("");
                       }}
-                      className="w-8 h-8 rounded-full bg-stone-100 text-stone-500 flex items-center justify-center transition-colors"
-                      style={{ 
-                        '--hover-bg': company?.primaryColor ? `${company.primaryColor}1A` : '#FF5A5F1A',
-                        '--hover-text': company?.primaryColor || '#FF5A5F'
-                      } as React.CSSProperties}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.backgroundColor = e.currentTarget.style.getPropertyValue('--hover-bg');
-                        e.currentTarget.style.color = e.currentTarget.style.getPropertyValue('--hover-text');
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.backgroundColor = '';
-                        e.currentTarget.style.color = '';
-                      }}
+                      className="flex h-8 w-8 items-center justify-center rounded-[4px] border border-line bg-paper text-ink-soft transition-colors hover:border-ink-soft/40 hover:text-ink"
+                      aria-label="إعادة تعيين السعر"
                       title="إعادة تعيين السعر"
                     >
                       <RotateCcw size={14} strokeWidth={2.5} />
@@ -389,18 +408,33 @@ export default function MenuPage({
 
 
 
+            {/* Closed Branch Notice */}
+            {branch.isActive === false && (
+              <div className="mb-6 rounded-[4px] border border-warning/40 bg-warning/10 px-4 py-3 text-center text-[13px] font-semibold text-ink print:hidden">
+                هذا الفرع مغلق حالياً. يمكنك تصفح المنيو، لكن الطلب غير متاح الآن.
+              </div>
+            )}
+
+            {filteredMenusWithProducts.length > 0 && (
+              <div className="tnum mb-3 text-center text-[13px] font-medium text-ink-soft print:hidden">
+                {totalFilteredProducts} صنف
+              </div>
+            )}
+
             {/* Menu Items */}
             {filteredMenusWithProducts.length === 0 ? (
-              <div className="text-center py-20 print:hidden bg-white/50 rounded-[2.5rem] border border-white/80 shadow-sm">
-                <div className="w-24 h-24 bg-white shadow-sm rounded-full flex items-center justify-center mx-auto mb-6 text-stone-300">
-                  <UtensilsCrossed size={40} />
+              <div className="text-center py-16 print:hidden bg-surface rounded-[10px] border border-line">
+                <div className="w-14 h-14 bg-paper border border-line rounded-[10px] flex items-center justify-center mx-auto mb-4 text-ink-soft">
+                  <UtensilsCrossed size={24} strokeWidth={1.6} />
                 </div>
-                <h3 className="text-2xl font-bold text-[#2A2A2A] mb-2">
-                  {searchQuery ? "لا توجد نتائج مطابقة لبحثك" : "القائمة فارغة"}
+                <h3 className="font-display text-lg text-ink mb-1">
+                  {searchQuery || minPrice || maxPrice
+                    ? "لا توجد نتائج مطابقة للفلتر الحالي"
+                    : "القائمة فارغة"}
                 </h3>
-                <p className="text-[#5F5F5F]">
-                  {searchQuery
-                    ? "جرب البحث بكلمات مختلفة أو تصفح الأقسام الأخرى."
+                <p className="text-ink-soft">
+                  {searchQuery || minPrice || maxPrice
+                    ? "جرب البحث بكلمات مختلفة أو أوسع نطاق السعر."
                     : "لا توجد منتجات متاحة في هذا الفرع حالياً، يرجى التحقق لاحقاً."}
                 </p>
               </div>
@@ -411,43 +445,43 @@ export default function MenuPage({
                     key={menu._id}
                     className={`menu-section ${menuIndex > 0 ? "page-break-before-category" : ""}`}
                   >
-                    <div className="flex flex-wrap items-center gap-3 mb-8 print:mb-4 pr-4 border-r-[5px] rounded-sm print:border-stone-800 print:pr-3" style={{ borderColor: 'var(--theme-color, #FF5A5F)' }}>
+                    <div className="flex flex-wrap items-baseline gap-2 mb-4 pb-2 border-b border-line print:mb-4 print:border-stone-300">
                       <h2
                         dir="auto"
-                        className="text-2xl md:text-3xl font-black text-[#2A2A2A] leading-tight print:text-xl print:text-black"
+                        className="text-right font-display font-medium text-xl sm:text-2xl text-ink leading-tight print:text-xl print:text-black"
                       >
                         {menu.name}
                       </h2>
                       {menu.description && (
                         <p
                           dir="auto"
-                          className="text-[#5F5F5F] font-semibold text-sm md:text-base pt-1"
+                          className="text-ink-soft font-medium text-sm md:text-base pt-1"
                         >
                           ({menu.description})
                         </p>
                       )}
+                      <span className="tnum text-[12px] font-semibold text-ink-soft bg-paper border border-line rounded-[4px] px-2 py-0.5 print:hidden">
+                        {menu.products.length} صنف
+                      </span>
                     </div>
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-10 gap-y-8 print:flex print:flex-col print:gap-y-6">
                       {menu.products.map(
-                        (product: Product & { isAvailable?: boolean }, idx) => (
-                          <motion.div
+                        (product: Product & { isAvailable?: boolean }) => (
+                          <div
                             key={product._id}
-                            initial={{ opacity: 0, y: 20 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: idx * 0.05, duration: 0.4 }}
                             onClick={() =>
                               product.isAvailable && setSelectedProduct(product)
                             }
                           >
                             <div
-                              className={`group transition-all duration-500 relative print:break-inside-avoid print:page-break-inside-avoid print:mb-4 ${!product.isAvailable ? "opacity-75 grayscale-20" : "cursor-pointer"}`}
+                              className={`group relative print:break-inside-avoid print:page-break-inside-avoid print:mb-4 ${!product.isAvailable ? "opacity-60" : "cursor-pointer"}`}
                             >
                               {/* Screen Layout */}
                               <div
-                                className={`flex gap-3 md:gap-4 p-2.5 md:p-3 rounded-4xl bg-white/40 border border-white/60 shadow-[0_4px_20px_rgb(0,0,0,0.02)] print:hidden ${product.isAvailable ? "hover:bg-white/80 hover:shadow-[0_15px_40px_rgb(255,90,95,0.08)] hover:border-[#FF5A5F]/20 hover:-translate-y-1 transition-all duration-300" : ""}`}
+                                className={`flex items-start gap-3 py-4 border-b border-line print:hidden ${product.isAvailable ? "hover:bg-paper/70 transition-colors duration-150" : ""}`}
                               >
                                 {product.image?.url && (
-                                  <div className="w-20 h-20 md:w-28 md:h-28 rounded-[1.2rem] overflow-hidden shrink-0 bg-stone-50 border border-stone-100/50 shadow-sm relative">
+                                  <div className="h-16 w-16 sm:h-20 sm:w-20 rounded-[10px] overflow-hidden shrink-0 bg-paper border border-line relative">
                                     {/* eslint-disable-next-line @next/next/no-img-element */}
                                     <img
                                       src={product.image.url}
@@ -455,15 +489,15 @@ export default function MenuPage({
                                       className={`w-full h-full object-cover transition-transform duration-700 ${product.isAvailable ? "group-hover:scale-110" : ""}`}
                                     />
                                     {!product.isAvailable && (
-                                      <div className="absolute inset-0 bg-white/40 flex items-center justify-center backdrop-blur-sm">
-                                        <span className="bg-[#2A2A2A]/80 backdrop-blur-md text-white text-[9px] md:text-[10px] font-bold px-2 py-1 rounded-full shadow-sm">
+                                      <div className="absolute inset-0 bg-paper/75 flex items-center justify-center">
+                                        <span className="bg-ink/90 text-surface text-[10px] font-semibold px-1.5 py-0.5 rounded-[4px]">
                                           غير متاح
                                         </span>
                                       </div>
                                     )}
                                     {product.isAvailable && product.activePromotion && (
-                                      <div className="absolute top-2 right-2 bg-rose-500 text-white text-[10px] md:text-xs font-bold px-2 py-1 rounded-lg shadow-md z-10 flex items-center gap-1" style={{ backgroundColor: 'var(--theme-color, #f43f5e)' }}>
-                                        <span className="animate-pulse">% عرض</span>
+                                      <div className="absolute top-1.5 right-1.5 text-surface text-[10px] font-semibold px-1.5 py-0.5 rounded-[4px] z-10" style={{ backgroundColor: 'var(--theme-color)' }}>
+                                        عرض
                                       </div>
                                     )}
                                   </div>
@@ -471,57 +505,42 @@ export default function MenuPage({
                                 <div className="flex flex-col flex-1 min-w-0 justify-between py-0.5 relative">
                                   {!product.image?.url &&
                                     !product.isAvailable && (
-                                      <span className="absolute top-0 left-0 bg-[#2A2A2A]/80 backdrop-blur-md text-white text-[9px] md:text-[10px] font-bold px-2 py-1 rounded-full">
+                                      <span className="absolute top-0 left-0 bg-ink/90 text-surface text-[10px] font-semibold px-1.5 py-0.5 rounded-[4px]">
                                         غير متاح
                                       </span>
                                     )}
                                   <div>
                                     <h3
                                       dir="auto"
-                                      className="font-black text-lg md:text-xl wrap-break-word leading-tight transition-colors"
-                                      style={{ color: product.isAvailable ? '#2A2A2A' : '#5F5F5F', textDecoration: product.isAvailable ? 'none' : 'line-through' }}
-                                      onMouseEnter={(e) => product.isAvailable && (e.currentTarget.style.color = company?.primaryColor || '#FF5A5F')}
-                                      onMouseLeave={(e) => product.isAvailable && (e.currentTarget.style.color = '#2A2A2A')}
+                                      className="text-right font-display font-medium text-base sm:text-lg wrap-break-word leading-snug transition-colors group-hover:text-[var(--theme-color)]"
+                                      style={{ color: product.isAvailable ? 'var(--color-ink)' : 'var(--color-ink-soft)', textDecoration: product.isAvailable ? 'none' : 'line-through' }}
                                     >
                                       {product.name}
                                     </h3>
                                     <p
                                       dir="auto"
-                                      className="text-[#5F5F5F] font-medium wrap-break-word leading-relaxed text-[13px] md:text-sm mt-1.5"
+                                      className="text-right text-ink-soft wrap-break-word leading-relaxed text-[13px] mt-1"
                                     >
                                       {product.description}
                                     </p>
                                   </div>
 
-                                  <div className="flex items-end justify-between mt-3">
-                                    <div className="flex items-baseline gap-2">
+                                  <div className="mt-2 flex items-end gap-2">
+                                    <div className="leader" aria-hidden="true" />
+                                    <div className="w-24 shrink-0 flex items-baseline justify-start gap-1.5">
                                       {product.originalPrice && product.originalPrice !== (product.finalPrice ?? product.price) && (
-                                        <span className="text-stone-400 line-through decoration-rose-300 text-sm md:text-base font-bold">
+                                        <span className="tnum text-ink-soft line-through text-[13px]">
                                           {product.originalPrice}
                                         </span>
                                       )}
-                                      <div
-                                        className={`inline-flex items-baseline gap-1 px-3 py-1 rounded-full ${product.isAvailable ? (product.activePromotion ? "bg-rose-50 shadow-sm" : "shadow-sm") : "bg-stone-100 border border-stone-200"}`}
-                                        style={product.isAvailable ? {
-                                          backgroundColor: product.activePromotion ? (company?.primaryColor ? `${company.primaryColor}1A` : '#fff1f2') : (company?.primaryColor ? `${company.primaryColor}1A` : '#FF5A5F1A'),
-                                          borderColor: product.activePromotion ? (company?.primaryColor ? `${company.primaryColor}33` : '#ffe4e6') : (company?.primaryColor ? `${company.primaryColor}33` : '#FF5A5F33'),
-                                          borderWidth: '1px',
-                                          borderStyle: 'solid'
-                                        } : {}}
+                                      <span
+                                        data-price
+                                        className="font-display text-lg sm:text-xl leading-none"
+                                        style={{ color: product.isAvailable ? 'var(--theme-color)' : 'var(--color-ink-soft)' }}
                                       >
-                                        <span
-                                          className="font-black text-base md:text-lg"
-                                          style={{ color: product.isAvailable ? (product.activePromotion ? '#e11d48' : (company?.primaryColor || '#FF5A5F')) : '#5F5F5F' }}
-                                        >
-                                          {product.finalPrice ?? product.price}
-                                        </span>
-                                        <span
-                                          className="text-[11px] md:text-xs font-bold"
-                                          style={{ color: product.isAvailable ? (company?.primaryColor ? `${company.primaryColor}CC` : '#FF5A5Fcc') : '#a8a29e' }}
-                                        >
-                                          ج.م
-                                        </span>
-                                      </div>
+                                        {product.finalPrice ?? product.price}
+                                      </span>
+                                      <span className="text-[12px] font-semibold text-ink-soft">ج.م</span>
                                     </div>
                                   </div>
                                 </div>
@@ -561,7 +580,7 @@ export default function MenuPage({
                                 )}
                               </div>
                             </div>
-                          </motion.div>
+                          </div>
                         ),
                       )}
                     </div>
@@ -576,8 +595,8 @@ export default function MenuPage({
         <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-50 md:hidden print:hidden">
           <button
             onClick={handlePrint}
-            className="flex items-center gap-3 text-white px-8 py-4 rounded-full shadow-[0_10px_30px_rgb(255,90,95,0.3)] font-bold text-lg active:scale-95 transition-transform"
-            style={{ backgroundColor: 'var(--theme-color, #FF5A5F)' }}
+            className="flex h-12 items-center gap-2 rounded-[4px] px-6 text-sm font-semibold text-surface shadow-[0_12px_32px_oklch(0.24_0.02_250/0.18)] transition-opacity hover:opacity-90"
+            style={{ backgroundColor: 'var(--theme-color)' }}
           >
             <Download size={18} />
             تنزيل المنيو PDF
@@ -591,7 +610,7 @@ export default function MenuPage({
         >
           <DialogContent
             showCloseButton={false}
-            className="w-[95vw] max-w-120 p-0 overflow-hidden bg-white/95 backdrop-blur-3xl rounded-[2.5rem] md:rounded-[3rem] border border-white/80 shadow-[0_40px_80px_rgba(0,0,0,0.15)]"
+            className="w-[95vw] max-w-120 p-0 overflow-hidden bg-surface rounded-[10px] border border-line shadow-[0_12px_32px_oklch(0.24_0.02_250/0.12)]"
             dir="rtl"
           >
             <DialogHeader className="p-0 border-b-0 m-0 relative">
@@ -599,7 +618,7 @@ export default function MenuPage({
                 {selectedProduct?.name}
               </DialogTitle>
               {selectedProduct?.image?.url ? (
-                <div className="w-full h-70 sm:h-85 md:h-95 relative bg-stone-100/50 overflow-hidden">
+                <div className="w-full h-64 sm:h-80 relative bg-paper overflow-hidden">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={selectedProduct.image.url}
@@ -609,39 +628,39 @@ export default function MenuPage({
                   <div className="absolute inset-0 bg-linear-to-t from-black/60 via-black/10 to-transparent pointer-events-none" />
                 </div>
               ) : (
-                <div className="w-full h-40 md:h-48 bg-linear-to-br from-[#FFF9F0] to-[#FCFBF8]" />
+                <div className="w-full h-40 bg-paper" />
               )}
 
               <button
                 onClick={() => setSelectedProduct(null)}
-                className="absolute top-4 right-4 md:top-6 md:right-6 z-20 w-10 h-10 md:w-12 md:h-12 bg-white/80 hover:bg-white backdrop-blur-xl text-stone-800 hover:text-[#FF5A5F] rounded-full flex items-center justify-center transition-all duration-300 shadow-lg hover:scale-110"
+                aria-label="إغلاق"
+                className="absolute top-3 right-3 z-20 flex h-11 w-11 items-center justify-center rounded-[4px] border border-line bg-surface text-ink transition-colors hover:bg-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
-                <X size={22} strokeWidth={2.5} />
+                <X size={20} strokeWidth={1.8} />
               </button>
 
               {/* Price Badge overlapping the image */}
               <div
-                className={`absolute ${selectedProduct?.image?.url ? "bottom-4 md:bottom-6" : "-bottom-6 md:-bottom-8"} left-4 md:left-8 z-20 bg-white/95 backdrop-blur-md px-5 py-2 md:px-6 md:py-3 rounded-full shadow-[0_15px_30px_rgba(0,0,0,0.15)] border border-white/60 flex items-center gap-2 transform hover:scale-105 transition-transform`}
+                className={`absolute ${selectedProduct?.image?.url ? "bottom-4" : "-bottom-5"} left-4 z-20 bg-surface px-4 py-2 rounded-[4px] border border-line shadow-[0_12px_32px_oklch(0.24_0.02_250/0.12)] flex items-baseline gap-2`}
               >
                 {selectedProduct?.originalPrice && selectedProduct.originalPrice !== (selectedProduct.finalPrice ?? selectedProduct.price) && (
-                  <span className="font-bold text-lg md:text-xl text-stone-400 line-through decoration-rose-300">
+                  <span className="tnum text-base font-medium text-ink-soft line-through">
                     {selectedProduct.originalPrice}
                   </span>
                 )}
                 <div className="flex items-baseline gap-1.5">
-                  <span className="font-black text-2xl md:text-3xl tracking-tight" style={{ color: 'var(--theme-color, #FF5A5F)' }}>
+                  <span className="tnum font-display text-2xl leading-none" style={{ color: 'var(--theme-color)' }}>
                     {selectedProduct?.finalPrice ?? selectedProduct?.price}
                   </span>
-                  <span className="text-sm font-bold opacity-80" style={{ color: 'var(--theme-color, #FF5A5F)' }}>ج.م</span>
+                  <span className="text-sm font-semibold text-ink-soft">ج.م</span>
                 </div>
               </div>
             </DialogHeader>
 
-            <div className="p-6 md:p-10 pt-6 md:pt-8">
-              <div className="w-12 md:w-16 h-1.5 bg-stone-200 rounded-full mb-6 md:mb-8 mx-auto" />
+            <div className="p-5 sm:p-7">
               <h2
                 dir="auto"
-                className="text-2xl sm:text-3xl md:text-4xl font-black wrap-break-word leading-tight text-[#2A2A2A] mb-3 md:mb-4 tracking-tight"
+                className="text-right font-display font-medium text-2xl wrap-break-word leading-tight text-ink mb-2"
               >
                 {selectedProduct?.name}
               </h2>
@@ -650,7 +669,7 @@ export default function MenuPage({
                 <div className="mt-3 md:mt-4 max-h-[25vh] overflow-y-auto pr-2 custom-scrollbar">
                   <p
                     dir="auto"
-                    className="text-[#5F5F5F] font-medium wrap-break-word leading-relaxed text-base sm:text-lg md:text-xl"
+                    className="text-right text-ink-soft wrap-break-word leading-relaxed text-sm sm:text-base"
                   >
                     {selectedProduct.description}
                   </p>

@@ -1,137 +1,168 @@
 "use client";
 
 import { useCompanies } from "@/hooks/usePublicData";
-import { motion } from "framer-motion";
 import Link from "next/link";
-import { UtensilsCrossed, Globe } from "lucide-react";
+import { useState } from "react";
+import { Search, RefreshCw, ChevronLeft, Tag, UtensilsCrossed } from "lucide-react";
 
 export default function Home() {
-  const { data: companies, isLoading: companiesLoading } = useCompanies();
-  
-  const isLoading = companiesLoading;
+  const { data: companies, isLoading, isError, refetch } = useCompanies();
+  const [query, setQuery] = useState("");
+
+  const term = query.trim().toLowerCase();
+  const filteredCompanies = (companies ?? []).filter((company) => {
+    if (!term) return true;
+    return (
+      company.name.toLowerCase().includes(term) ||
+      (company.description ?? "").toLowerCase().includes(term)
+    );
+  });
 
   return (
-    <main className="min-h-screen bg-[#fafaf9] relative overflow-hidden font-sans">
-      {/* Premium Decorative Background Elements */}
-      <div className="absolute top-[-15%] right-[-5%] w-[50%] h-[50%] bg-linear-to-br from-rose-100/60 to-orange-100/60 rounded-full blur-[120px] pointer-events-none animate-blob" />
-      <div className="absolute bottom-[-10%] left-[-10%] w-[40%] h-[40%] bg-linear-to-tr from-amber-100/60 to-rose-50/60 rounded-full blur-[100px] pointer-events-none animate-blob animation-delay-2000" />
+    <main className="min-h-screen bg-paper">
+      <div className="mx-auto w-full max-w-3xl px-5 pb-16 pt-6 sm:pt-10">
+        {/* الشريط العلوي */}
+        <div className="flex items-center justify-between border-b border-line pb-3">
+          <span className="font-display text-base font-semibold text-ink">
+            منيو سَلِس
+          </span>
+          <Link
+            href="/offers"
+            className="inline-flex items-center gap-1.5 rounded-[4px] px-1 py-1 text-sm font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <Tag size={15} strokeWidth={1.8} />
+            العروض
+          </Link>
+        </div>
 
-      <div className="container mx-auto px-4 py-20 relative z-10 max-w-5xl">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, ease: "easeOut" }}
-          className="text-center mb-20 space-y-6 flex flex-col items-center"
-        >
-          <div className="w-20 h-20 bg-white shadow-xl shadow-rose-100/50 rounded-2xl flex items-center justify-center text-rose-500 mb-2 transform rotate-3">
-            <UtensilsCrossed
-              size={40}
-              strokeWidth={1.5}
-              className="-rotate-3"
+        {/* العنوان */}
+        <header className="pb-8 pt-10">
+          <h1 className="font-display font-medium text-[31px] leading-[1.25] text-ink sm:text-[39px]">
+            قوائم الطعام
+            <br />
+            لكل مطعم وفرع
+          </h1>
+          <p className="mt-3 max-w-md text-[15px] leading-relaxed text-ink-soft">
+            اختر مطعمًا، ثم اختر الفرع، وسترى المنيو كاملًا بالأسعار والتوفر.
+          </p>
+        </header>
+
+        {/* البحث */}
+        <div className="border-y border-line py-3">
+          <div className="relative">
+            <Search
+              size={17}
+              strokeWidth={1.8}
+              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ink-soft"
+            />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="ابحث عن مطعم بالاسم أو الوصف"
+              aria-label="ابحث عن مطعم"
+              className="h-11 w-full rounded-[4px] border border-line bg-surface pr-10 pl-3 text-sm text-ink placeholder:text-ink-soft/70 focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/25"
             />
           </div>
-          <h1 className="text-5xl md:text-6xl font-black text-stone-900 tracking-tight leading-tight">
-            تذوق الفخامة مع <br />
-            <span className="text-transparent bg-clip-text bg-linear-to-r from-rose-500 to-orange-500">
-              منيو سَلِس
-            </span>
-          </h1>
-          <p className="text-lg md:text-xl text-stone-500 max-w-2xl mx-auto font-medium leading-relaxed">
-            الوجهة الأولى لاكتشاف قوائم الطعام من أرقى المطاعم والشركات. تصفح
-            المنيو الخاص بكل فرع بسلاسة وأناقة لا مثيل لها.
-          </p>
-        </motion.div>
+        </div>
+
+        {/* رأس القائمة */}
+        <div className="mb-1 mt-8 flex items-baseline justify-between">
+          <h2 className="font-display font-medium text-xl text-ink">المطاعم</h2>
+          <span className="tnum text-[13px] font-medium text-ink-soft">
+            {filteredCompanies.length} مطعم
+          </span>
+        </div>
 
         {isLoading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <ul className="divide-y divide-line border-t border-line">
             {[1, 2, 3, 4].map((i) => (
-              <div
-                key={i}
-                className="h-40 bg-white/60 rounded-4xl animate-pulse shadow-sm"
-              />
+              <li key={i} className="flex items-center gap-4 py-4">
+                <div className="h-14 w-14 shrink-0 animate-pulse rounded-[10px] bg-line/60" />
+                <div className="flex-1">
+                  <div className="mb-2 h-3.5 w-32 animate-pulse rounded bg-line/60" />
+                  <div className="h-3 w-3/4 animate-pulse rounded bg-line/40" />
+                </div>
+              </li>
             ))}
+          </ul>
+        ) : isError ? (
+          <div className="mt-6 rounded-[10px] border border-line bg-surface p-6">
+            <h3 className="font-display text-lg text-ink">تعذر تحميل المطاعم</h3>
+            <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+              تحقق من اتصالك بالإنترنت ثم حاول مرة أخرى.
+            </p>
+            <button
+              onClick={() => refetch()}
+              className="mt-5 inline-flex h-11 items-center gap-2 rounded-[4px] bg-accent px-5 text-sm font-semibold text-surface transition-colors hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              <RefreshCw size={16} strokeWidth={2} />
+              إعادة المحاولة
+            </button>
+          </div>
+        ) : filteredCompanies.length === 0 ? (
+          <div className="mt-6 rounded-[10px] border border-line bg-surface p-8 text-center">
+            <UtensilsCrossed size={24} strokeWidth={1.6} className="mx-auto text-ink-soft" />
+            <h3 className="mt-3 font-display text-base text-ink">لا توجد نتائج</h3>
+            <p className="mt-1 text-sm text-ink-soft">
+              {term ? "جرب البحث باسم آخر." : "لا توجد مطاعم منشورة الآن."}
+            </p>
           </div>
         ) : (
-          <>
-
-            <div className="flex items-center justify-between mb-8 px-2">
-              <h2 className="text-2xl md:text-3xl font-black text-stone-800 flex items-center gap-2">
-                <UtensilsCrossed className="text-orange-500" size={28} />
-                تصفح المطاعم
-              </h2>
-            </div>
-
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ staggerChildren: 0.15, delayChildren: 0.3 }}
-              className="grid grid-cols-1 md:grid-cols-2 gap-8"
-            >
-            {companies?.map((company, idx) => (
-              <motion.div
-                key={company._id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: idx * 0.1 }}
-                whileHover={{ y: -8, scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-              >
+          <ul className="divide-y divide-line border-t border-line">
+            {filteredCompanies.map((company, index) => (
+              <li key={company._id}>
                 <Link
                   href={`/companies/${company.slug}`}
-                  className="block h-full"
+                  className="group flex items-center gap-4 py-4 transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
                 >
-                  <div className="group bg-white/60 backdrop-blur-2xl rounded-[2.5rem] p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_20px_40px_rgb(255,90,95,0.08)] border border-white/80 transition-all duration-500 relative overflow-hidden flex items-center gap-5">
-                    {/* Hover Gradient Overlay */}
-                    <div className="absolute inset-0 bg-linear-to-l from-[#FF5A5F]/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
-
-                    {/* Logo Area */}
-                    <div className="w-24 h-24 rounded-[1.8rem] bg-white border border-stone-100/50 shadow-[0_4px_20px_rgb(0,0,0,0.03)] flex items-center justify-center overflow-hidden shrink-0 group-hover:scale-105 transition-transform duration-500 relative z-10">
-                      {company.logo ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={typeof company.logo === 'string' ? company.logo : (company.logo?.url || '')}
-                          alt={company.name}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <UtensilsCrossed
-                          size={32}
-                          className="text-[#FF5A5F]/40"
-                        />
-                      )}
-                    </div>
-
-                    {/* Content Area */}
-                    <div className="flex-1 min-w-0 flex flex-col justify-center relative z-10">
-                      <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 min-w-0">
-                          <h2
-                            dir="auto"
-                            className="text-2xl font-bold text-[#2A2A2A] mb-1.5 wrap-break-word group-hover:text-[#FF5A5F] transition-colors duration-300"
-                          >
-                            {company.name}
-                          </h2>
-                          <p
-                            dir="auto"
-                            className="text-[#5F5F5F] text-[15px] wrap-break-word leading-relaxed font-medium"
-                          >
-                            {company.description ||
-                              "استكشف قائمة الطعام المميزة والشهية لدينا الآن."}
-                          </p>
-                        </div>
-
-                        <div className="w-12 h-12 rounded-full bg-white flex items-center justify-center shadow-[0_4px_15px_rgb(0,0,0,0.04)] text-stone-300 group-hover:bg-[#FF5A5F] group-hover:text-white transition-all duration-500 shrink-0 group-hover:-translate-x-1">
-                          <Globe size={22} strokeWidth={2} />
-                        </div>
+                  <div className="h-14 w-14 shrink-0 overflow-hidden rounded-[10px] border border-line bg-surface">
+                    {company.logo ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={typeof company.logo === "string" ? company.logo : company.logo?.url || ""}
+                        alt={company.name}
+                        className="h-full w-full object-cover"
+                        loading={index < 4 ? "eager" : "lazy"}
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-ink-soft">
+                        <UtensilsCrossed size={20} strokeWidth={1.6} />
                       </div>
-                    </div>
+                    )}
                   </div>
+
+                  <div className="min-w-0 flex-1">
+                    <h3
+                      dir="auto"
+                      className="text-right font-display font-medium text-lg leading-snug text-ink transition-colors group-hover:text-accent"
+                    >
+                      {company.name}
+                    </h3>
+                    {company.description && (
+                      <p
+                        dir="auto"
+                        className="mt-0.5 line-clamp-2 text-right text-[13px] leading-relaxed text-ink-soft"
+                      >
+                        {company.description}
+                      </p>
+                    )}
+                  </div>
+
+                  <ChevronLeft
+                    size={18}
+                    strokeWidth={1.8}
+                    className="shrink-0 text-ink-soft transition-transform group-hover:-translate-x-1 group-hover:text-accent"
+                  />
                 </Link>
-              </motion.div>
+              </li>
             ))}
-          </motion.div>
-          </>
+          </ul>
         )}
+
+        <footer className="mt-10 border-t border-line pt-4 text-[12px] text-ink-soft">
+          منيو سَلِس · قوائم الطعام الرقمية
+        </footer>
       </div>
     </main>
   );

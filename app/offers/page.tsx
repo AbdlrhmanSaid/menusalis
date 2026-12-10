@@ -1,99 +1,165 @@
 "use client";
 
 import { useActivePromotions } from "@/hooks/usePromotions";
-import { motion } from "framer-motion";
 import Link from "next/link";
-import { ArrowRight, Tag, Clock } from "lucide-react";
-import Image from "next/image";
+import { ArrowRight, Clock, RefreshCw, Tag } from "lucide-react";
+import { Promotion } from "@/types/promotion";
+
+function discountLabel(promo: Promotion) {
+  if (promo.discountType === "Percentage") return `خصم ${promo.discountValue}%`;
+  if (promo.discountType === "Fixed Amount") return `توفير ${promo.discountValue} ج.م`;
+  return `${promo.discountValue} ج.م`;
+}
+
+function targetLink(promo: Promotion) {
+  if (promo.targetType === "Company" && promo.target) {
+    return `/companies/${promo.target.slug || promo.target._id}`;
+  }
+  return null;
+}
 
 export default function OffersPage() {
-  const { data: promotions, isLoading } = useActivePromotions();
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[#fafaf9]">
-        <div className="w-16 h-16 border-4 border-rose-200 border-t-rose-500 rounded-full animate-spin" />
-      </div>
-    );
-  }
+  const { data: promotions, isLoading, isError, refetch } = useActivePromotions();
+  const offers = promotions ?? [];
 
   return (
-    <main className="min-h-screen bg-[#fafaf9] relative overflow-hidden font-sans">
-      <div className="absolute top-[-20%] right-[-10%] w-[60%] h-[60%] bg-rose-100/50 rounded-full blur-[120px] pointer-events-none animate-pulse" />
-      
-      <div className="container mx-auto px-4 py-12 relative z-10 max-w-6xl">
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="mb-12"
-        >
-          <Link href="/" className="inline-flex items-center gap-2 text-stone-500 hover:text-stone-900 transition-colors mb-8 font-semibold bg-white/80 backdrop-blur-md px-5 py-2.5 rounded-full border border-stone-200/50 shadow-sm hover:shadow-md">
-            <ArrowRight size={18} /> العودة للرئيسية
+    <main className="min-h-screen bg-paper">
+      <div className="mx-auto w-full max-w-3xl px-5 pb-16 pt-6 sm:pt-10">
+        {/* الشريط العلوي */}
+        <div className="flex items-center justify-between border-b border-line pb-3">
+          <span className="font-display text-base font-semibold text-ink">منيو سَلِس</span>
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 rounded-[4px] px-1 py-1 text-sm font-medium text-ink-soft underline-offset-4 hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <ArrowRight size={16} strokeWidth={1.8} />
+            كل المطاعم
           </Link>
-          <div className="text-center sm:text-right">
-            <h1 className="text-4xl md:text-5xl font-black text-[#2A2A2A] mb-4">العروض الحالية</h1>
-            <p className="text-[#5F5F5F] text-lg max-w-2xl font-medium">اكتشف أحدث العروض والخصومات المتاحة واستمتع بوجباتك المفضلة بأسعار مميزة.</p>
-          </div>
-        </motion.div>
+        </div>
 
-        {!promotions || promotions.length === 0 ? (
-          <div className="text-center py-20 bg-white/60 rounded-[2.5rem] border border-white/80 shadow-sm backdrop-blur-2xl">
-            <div className="w-24 h-24 bg-stone-50 rounded-full flex items-center justify-center mx-auto mb-6">
-              <Tag size={40} className="text-stone-300" />
-            </div>
-            <h3 className="text-xl font-bold text-stone-600 mb-2">لا توجد عروض حالياً</h3>
-            <p className="text-stone-400">ترقب عروضنا القادمة قريباً!</p>
+        <header className="pb-8 pt-10">
+          <h1 className="font-display font-medium text-[31px] leading-[1.25] text-ink sm:text-[39px]">
+            العروض الحالية
+          </h1>
+          <p className="mt-3 max-w-md text-[15px] leading-relaxed text-ink-soft">
+            خصومات مفتوحة الآن على منتجات وأقسام مختارة. تُطبق تلقائيًا عند الطلب.
+          </p>
+        </header>
+
+        {isLoading ? (
+          <ul className="divide-y divide-line border-y border-line">
+            {[1, 2, 3].map((i) => (
+              <li key={i} className="flex items-start gap-4 py-4">
+                <div className="h-16 w-16 shrink-0 animate-pulse rounded-[10px] bg-line/60" />
+                <div className="flex-1">
+                  <div className="mb-2 h-3.5 w-40 animate-pulse rounded bg-line/60" />
+                  <div className="h-3 w-2/3 animate-pulse rounded bg-line/40" />
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : isError ? (
+          <div className="rounded-[10px] border border-line bg-surface p-6">
+            <h2 className="font-display font-medium text-lg text-ink">تعذر تحميل العروض</h2>
+            <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+              تحقق من اتصالك بالإنترنت ثم حاول مرة أخرى.
+            </p>
+            <button
+              onClick={() => refetch()}
+              className="mt-5 inline-flex h-11 items-center gap-2 rounded-[4px] bg-accent px-5 text-sm font-semibold text-surface hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              <RefreshCw size={16} strokeWidth={2} />
+              إعادة المحاولة
+            </button>
+          </div>
+        ) : offers.length === 0 ? (
+          <div className="rounded-[10px] border border-line bg-surface p-8 text-center">
+            <Tag size={24} strokeWidth={1.6} className="mx-auto text-ink-soft" />
+            <h2 className="mt-3 font-display font-medium text-base text-ink">
+              لا توجد عروض حالياً
+            </h2>
+            <p className="mt-1 text-sm text-ink-soft">تابعنا، نضيف عروضًا جديدة قريبًا.</p>
+            <Link
+              href="/"
+              className="mt-5 inline-flex h-11 items-center gap-2 rounded-[4px] border border-line bg-paper px-5 text-sm font-semibold text-ink hover:border-ink-soft/40"
+            >
+              <ArrowRight size={16} strokeWidth={1.8} />
+              تصفح المطاعم
+            </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
-            {promotions.map((promo, idx) => (
-              <motion.div
-                key={promo._id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: idx * 0.1, duration: 0.5 }}
-                className="group bg-white rounded-3xl overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 border border-stone-100 flex flex-col"
-              >
-                <div className="relative h-48 sm:h-56 w-full bg-stone-100 overflow-hidden">
-                  {promo.banner?.url ? (
-                    <Image
-                      src={promo.banner.url}
-                      alt={promo.title}
-                      fill
-                      className="object-cover transition-transform duration-700 group-hover:scale-105"
-                    />
-                  ) : (
-                    <div className="w-full h-full bg-linear-to-br from-rose-50 to-orange-50 flex items-center justify-center">
-                      <Tag size={48} className="text-rose-200" />
+          <>
+            <div className="mb-1 flex items-baseline justify-between">
+              <h2 className="font-display font-medium text-xl text-ink">العروض</h2>
+              <span className="tnum text-[13px] font-medium text-ink-soft">
+                {offers.length} عرض
+              </span>
+            </div>
+
+            <ul className="divide-y divide-line border-y border-line">
+              {offers.map((promo) => {
+                const href = targetLink(promo);
+
+                return (
+                  <li key={promo._id} className="py-4">
+                    <div className="flex items-start gap-4">
+                      <div className="h-16 w-16 shrink-0 overflow-hidden rounded-[10px] border border-line bg-paper">
+                        {promo.banner?.url ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={promo.banner.url}
+                            alt={promo.title}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center text-ink-soft">
+                            <Tag size={20} strokeWidth={1.6} />
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <h3 dir="auto" className="text-right font-display font-medium text-base leading-snug text-ink">
+                          {promo.title}
+                        </h3>
+                        {promo.description && (
+                          <p dir="auto" className="mt-1 text-right text-[13px] leading-relaxed text-ink-soft">
+                            {promo.description}
+                          </p>
+                        )}
+
+                        <div className="mt-2 flex items-end gap-2">
+                          <span className="flex shrink-0 items-center gap-1 text-[12px] font-medium text-ink-soft">
+                            <Clock size={13} strokeWidth={1.8} />
+                            ينتهي {new Date(promo.endDate).toLocaleDateString("ar-EG")}
+                          </span>
+                          <div className="leader" aria-hidden="true" />
+                          <span className="tnum shrink-0 rounded-[4px] bg-accent/10 px-2 py-0.5 text-[13px] font-bold text-accent">
+                            {discountLabel(promo)}
+                          </span>
+                        </div>
+
+                        {href && (
+                          <Link
+                            href={href}
+                            className="mt-3 inline-flex items-center gap-1 text-[13px] font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                          >
+                            عرض المنيو
+                            <ArrowRight size={14} strokeWidth={1.8} className="rotate-180" />
+                          </Link>
+                        )}
+                      </div>
                     </div>
-                  )}
-                  <div className="absolute top-4 left-4 bg-rose-500 text-white text-sm font-bold px-3 py-1.5 rounded-full shadow-md z-10">
-                    {promo.discountType === 'Percentage' && `خصم ${promo.discountValue}%`}
-                    {promo.discountType === 'Fixed Amount' && `توفير ${promo.discountValue} ج.م`}
-                    {promo.discountType === 'Fixed Price' && `بسعر ${promo.discountValue} ج.م فقط`}
-                  </div>
-                </div>
-                <div className="p-6 flex flex-col flex-1">
-                  <h3 className="text-xl font-black text-stone-800 mb-2">{promo.title}</h3>
-                  <p className="text-stone-500 text-sm font-medium mb-4 flex-1">{promo.description}</p>
-                  
-                  <div className="flex items-center gap-2 text-stone-400 text-xs font-semibold mb-5 bg-stone-50 w-fit px-3 py-1.5 rounded-lg border border-stone-100">
-                    <Clock size={14} />
-                    ينتهي في: {new Date(promo.endDate).toLocaleDateString('ar-EG')}
-                  </div>
-                  
-                  <Link 
-                    href={promo.targetType === 'Company' ? `/companies/${promo.target.slug || promo.target._id}` : '/'}
-                    className="w-full bg-rose-50 text-rose-600 font-bold text-center py-3 rounded-xl hover:bg-rose-500 hover:text-white transition-colors block"
-                  >
-                    عرض التفاصيل
-                  </Link>
-                </div>
-              </motion.div>
-            ))}
-          </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
         )}
+
+        <footer className="mt-10 border-t border-line pt-4 text-[12px] text-ink-soft">
+          منيو سَلِس · قوائم الطعام الرقمية
+        </footer>
       </div>
     </main>
   );
